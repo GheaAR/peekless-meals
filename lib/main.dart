@@ -13,8 +13,8 @@ Future<void> main() async {
 
   // Supabase
   await Supabase.initialize(
-    url: 'URL_PROJECT_KAMU',
-    publishableKey: 'PUBLISHABLE_KEY_KAMU',
+    url: 'srbdybyrupjurihqesdh',
+    publishableKey: 'sb_publishable_Os74QD2LhlcEjY-srMnprw_cwArvR5h',
   );
 
   runApp(const PeeklessMealsApp());
