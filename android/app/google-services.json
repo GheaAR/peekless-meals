@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "248965576601",
+    "project_id": "peekless-meals",
+    "storage_bucket": "peekless-meals.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:248965576601:android:1433bae4684a8b77050508",
+        "android_client_info": {
+          "package_name": "com.example.peeklessmeals"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAfozW86uJcWKG200fvNqNfH3zBuSZ3xjs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
