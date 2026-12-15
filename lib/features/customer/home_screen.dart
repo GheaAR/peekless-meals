@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'search_screen.dart';
 import 'notification_screen.dart';
+import '../profile/profile_screen.dart';
 
 const Color orange = Color(0xFFF47B20);
 const Color brown = Color(0xFF96500E);
@@ -795,14 +796,23 @@ class _HomeScreenState extends State<HomeScreen> {
           return Expanded(
             child: GestureDetector(
               onTap: () {
-                setState(() {
-                  selectedNav = index;
-                });
-
-                if (index != 0) {
-                  showMessage(
-                    '${items[index]['label']} akan dibuat berikutnya',
+                if (index == 3) {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const ProfileScreen(),
+                    ),
                   );
+                } else {
+                  setState(() {
+                    selectedNav = index;
+                  });
+
+                  if (index != 0) {
+                    showMessage(
+                      '${items[index]['label']} akan dibuat berikutnya',
+                    );
+                  }
                 }
               },
               child: Column(
