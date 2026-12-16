@@ -12,8 +12,9 @@ Future<void> main() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   // Supabase
+  // Supabase
   await Supabase.initialize(
-    url: 'srbdybyrupjurihqesdh',
+    url: 'https://srbdybryupjurihqesdh.supabase.co',
     publishableKey: 'sb_publishable_Os74QD2LhlcEjY-srMnprw_cwArvR5h',
   );
 

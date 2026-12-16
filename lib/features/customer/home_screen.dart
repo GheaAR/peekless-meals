@@ -1,9 +1,9 @@
-
 import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
+
 import 'search_screen.dart';
 import 'notification_screen.dart';
-import '../profile/profile_screen.dart';
 
 const Color orange = Color(0xFFF47B20);
 const Color brown = Color(0xFF96500E);
@@ -17,10 +17,7 @@ class FoodCategory {
   final String id;
   final String name;
 
-  const FoodCategory({
-    required this.id,
-    required this.name,
-  });
+  const FoodCategory({required this.id, required this.name});
 }
 
 // =====================================
@@ -91,10 +88,8 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int selectedCategory = 0;
-  int selectedNav = 0;
 
-  Duration remaining =
-      const Duration(hours: 2, minutes: 45);
+  Duration remaining = const Duration(hours: 2, minutes: 45);
 
   Timer? countdownTimer;
 
@@ -103,19 +98,16 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
 
     if (widget.deals.isNotEmpty) {
-      countdownTimer = Timer.periodic(
-        const Duration(seconds: 1),
-        (timer) {
-          if (!mounted || remaining.inSeconds <= 0) {
-            timer.cancel();
-            return;
-          }
+      countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+        if (!mounted || remaining.inSeconds <= 0) {
+          timer.cancel();
+          return;
+        }
 
-          setState(() {
-            remaining -= const Duration(seconds: 1);
-          });
-        },
-      );
+        setState(() {
+          remaining -= const Duration(seconds: 1);
+        });
+      });
     }
   }
 
@@ -130,14 +122,11 @@ class _HomeScreenState extends State<HomeScreen> {
   // =====================================
 
   String get timerText {
-    final hours =
-        remaining.inHours.toString().padLeft(2, '0');
+    final hours = remaining.inHours.toString().padLeft(2, '0');
 
-    final minutes =
-        (remaining.inMinutes % 60).toString().padLeft(2, '0');
+    final minutes = (remaining.inMinutes % 60).toString().padLeft(2, '0');
 
-    final seconds =
-        (remaining.inSeconds % 60).toString().padLeft(2, '0');
+    final seconds = (remaining.inSeconds % 60).toString().padLeft(2, '0');
 
     return '$hours:$minutes:$seconds';
   }
@@ -148,10 +137,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void showMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        duration: const Duration(seconds: 2),
-      ),
+      SnackBar(content: Text(message), duration: const Duration(seconds: 2)),
     );
   }
 
@@ -160,29 +146,28 @@ class _HomeScreenState extends State<HomeScreen> {
   // =====================================
 
   void openSearchScreen() {
-  Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (context) => SearchScreen(
-        stores: widget.restaurants.map((restaurant) {
-          return SearchStore(
-            id: restaurant.id,
-            name: restaurant.name,
-            category: restaurant.category,
-            rating: double.tryParse(restaurant.rating) ?? 0,
-            distance: restaurant.distance,
-            image: restaurant.image,
-            priceRange: '-',
-          );
-        }).toList(),
-
-        categories: widget.categories
-            .map((category) => category.name)
-            .toList(),
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => SearchScreen(
+          stores: widget.restaurants.map((restaurant) {
+            return SearchStore(
+              id: restaurant.id,
+              name: restaurant.name,
+              category: restaurant.category,
+              rating: double.tryParse(restaurant.rating) ?? 0,
+              distance: restaurant.distance,
+              image: restaurant.image,
+              priceRange: '-',
+            );
+          }).toList(),
+          categories: widget.categories
+              .map((category) => category.name)
+              .toList(),
+        ),
       ),
-    ),
-  );
-}
+    );
+  }
 
   // =====================================
   // BUILD
@@ -228,8 +213,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             ),
-
-            _buildBottomNavigation(),
           ],
         ),
       ),
@@ -246,12 +229,7 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 17),
       decoration: const BoxDecoration(
         color: Colors.white,
-        border: Border(
-          bottom: BorderSide(
-            color: Colors.black,
-            width: 5,
-          ),
-        ),
+        border: Border(bottom: BorderSide(color: Colors.black, width: 5)),
       ),
       child: Row(
         children: [
@@ -261,11 +239,7 @@ class _HomeScreenState extends State<HomeScreen> {
             height: 38,
             fit: BoxFit.contain,
             errorBuilder: (context, error, stackTrace) {
-              return const Icon(
-                Icons.restaurant,
-                color: orange,
-                size: 30,
-              );
+              return const Icon(Icons.restaurant, color: orange, size: 30);
             },
           ),
 
@@ -291,11 +265,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               );
             },
-            icon: const Icon(
-              Icons.notifications_none,
-              color: brown,
-              size: 25,
-            ),
+            icon: const Icon(Icons.notifications_none, color: brown, size: 25),
           ),
         ],
       ),
@@ -317,10 +287,7 @@ class _HomeScreenState extends State<HomeScreen> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(13),
-            border: Border.all(
-              color: Colors.black,
-              width: 2,
-            ),
+            border: Border.all(color: Colors.black, width: 2),
             boxShadow: const [
               BoxShadow(
                 color: Colors.black,
@@ -329,23 +296,16 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ],
           ),
-          child: Row(
+          child: const Row(
             children: [
-              const Icon(
-                Icons.search,
-                color: Color(0xFF555555),
-                size: 23,
-              ),
+              Icon(Icons.search, color: Color(0xFF555555), size: 23),
 
-              const SizedBox(width: 12),
+              SizedBox(width: 12),
 
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Mau makan misteri apa hari ini?',
-                  style: TextStyle(
-                    fontSize: 15,
-                    color: Color(0xFF888888),
-                  ),
+                  style: TextStyle(fontSize: 15, color: Color(0xFF888888)),
                 ),
               ),
             ],
@@ -368,62 +328,50 @@ class _HomeScreenState extends State<HomeScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 18),
         child: Row(
           children: [
-            ...List.generate(
-              widget.categories.length + 1,
-              (index) {
-                final isAll = index == 0;
-                final selected = selectedCategory == index;
+            ...List.generate(widget.categories.length + 1, (index) {
+              final isAll = index == 0;
+              final selected = selectedCategory == index;
 
-                final label = isAll
-                    ? 'Semua'
-                    : widget.categories[index - 1].name;
+              final label = isAll ? 'Semua' : widget.categories[index - 1].name;
 
-                final width = isAll
-                    ? 94.0
-                    : (label.length * 8.0 + 35)
-                        .clamp(100.0, 180.0)
-                        .toDouble();
+              final width = isAll
+                  ? 94.0
+                  : (label.length * 8.0 + 35).clamp(100.0, 180.0).toDouble();
 
-                return GestureDetector(
-                  onTap: () {
-                    setState(() {
-                      selectedCategory = index;
-                    });
-                  },
-                  child: Container(
-                    width: width,
-                    height: 37,
-                    margin: const EdgeInsets.only(right: 12),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: selected ? orange : Colors.white,
-                      borderRadius: BorderRadius.circular(25),
-                      border: Border.all(
+              return GestureDetector(
+                onTap: () {
+                  setState(() {
+                    selectedCategory = index;
+                  });
+                },
+                child: Container(
+                  width: width,
+                  height: 37,
+                  margin: const EdgeInsets.only(right: 12),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: selected ? orange : Colors.white,
+                    borderRadius: BorderRadius.circular(25),
+                    border: Border.all(color: Colors.black, width: 2),
+                    boxShadow: const [
+                      BoxShadow(
                         color: Colors.black,
-                        width: 2,
+                        offset: Offset(2, 4),
+                        blurRadius: 0,
                       ),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Colors.black,
-                          offset: Offset(2, 4),
-                          blurRadius: 0,
-                        ),
-                      ],
-                    ),
-                    child: Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: selected
-                            ? Colors.white
-                            : Colors.black,
-                      ),
+                    ],
+                  ),
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: selected ? Colors.white : Colors.black,
                     ),
                   ),
-                );
-              },
-            ),
+                ),
+              );
+            }),
           ],
         ),
       ),
@@ -451,21 +399,14 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
 
           Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 9,
-              vertical: 5,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
             decoration: BoxDecoration(
               color: orange,
               borderRadius: BorderRadius.circular(15),
             ),
             child: Row(
               children: [
-                const Icon(
-                  Icons.bolt,
-                  color: Colors.white,
-                  size: 14,
-                ),
+                const Icon(Icons.bolt, color: Colors.white, size: 14),
                 const SizedBox(width: 3),
                 Text(
                   'BERAKHIR DALAM $timerText',
@@ -495,8 +436,7 @@ class _HomeScreenState extends State<HomeScreen> {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 17),
         itemCount: widget.deals.length,
-        separatorBuilder: (_, index) =>
-            const SizedBox(width: 12),
+        separatorBuilder: (_, index) => const SizedBox(width: 12),
         itemBuilder: (context, index) {
           final deal = widget.deals[index];
 
@@ -506,10 +446,7 @@ class _HomeScreenState extends State<HomeScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(13),
-              border: Border.all(
-                color: Colors.black,
-                width: 2,
-              ),
+              border: Border.all(color: Colors.black, width: 2),
               boxShadow: const [
                 BoxShadow(
                   color: Colors.black,
@@ -580,17 +517,13 @@ class _HomeScreenState extends State<HomeScreen> {
                         width: double.infinity,
                         child: ElevatedButton(
                           onPressed: () {
-                            showMessage(
-                              'Memilih ${deal.title}',
-                            );
+                            showMessage('Memilih ${deal.title}');
                           },
                           style: ElevatedButton.styleFrom(
                             backgroundColor: orange,
                             foregroundColor: Colors.white,
                           ),
-                          child: const Text(
-                            'PESAN SEKARANG',
-                          ),
+                          child: const Text('PESAN SEKARANG'),
                         ),
                       ),
                     ],
@@ -659,10 +592,7 @@ class _HomeScreenState extends State<HomeScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(13),
-              border: Border.all(
-                color: Colors.black,
-                width: 2,
-              ),
+              border: Border.all(color: Colors.black, width: 2),
               boxShadow: const [
                 BoxShadow(
                   color: Colors.black,
@@ -709,20 +639,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
                       Row(
                         children: [
-                          const Icon(
-                            Icons.star,
-                            color: orange,
-                            size: 15,
-                          ),
+                          const Icon(Icons.star, color: orange, size: 15),
 
                           const SizedBox(width: 3),
 
                           Text(
                             restaurant.rating,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: orange,
-                            ),
+                            style: const TextStyle(fontSize: 12, color: orange),
                           ),
 
                           const SizedBox(width: 8),
@@ -745,106 +668,17 @@ class _HomeScreenState extends State<HomeScreen> {
 
                       Text(
                         '${restaurant.availableDeals} Surprise Deal tersedia',
-                        style: const TextStyle(
-                          fontSize: 10,
-                          color: green,
-                        ),
+                        style: const TextStyle(fontSize: 10, color: green),
                       ),
                     ],
                   ),
                 ),
 
-                const Icon(
-                  Icons.chevron_right,
-                  color: Color(0xFF555555),
-                ),
+                const Icon(Icons.chevron_right, color: Color(0xFF555555)),
               ],
             ),
           );
         }).toList(),
-      ),
-    );
-  }
-
-  // =====================================
-  // BOTTOM NAVIGATION
-  // =====================================
-
-  Widget _buildBottomNavigation() {
-    final items = [
-      {'icon': Icons.explore, 'label': 'Explore'},
-      {'icon': Icons.map_outlined, 'label': 'Map'},
-      {'icon': Icons.receipt_long_outlined, 'label': 'Orders'},
-      {'icon': Icons.person_outline, 'label': 'Profile'},
-    ];
-
-    return Container(
-      height: 67,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(
-          top: BorderSide(
-            color: Color(0xFFEEEEEE),
-            width: 1,
-          ),
-        ),
-      ),
-      child: Row(
-        children: List.generate(items.length, (index) {
-          final selected = selectedNav == index;
-
-          return Expanded(
-            child: GestureDetector(
-              onTap: () {
-                if (index == 3) {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const ProfileScreen(),
-                    ),
-                  );
-                } else {
-                  setState(() {
-                    selectedNav = index;
-                  });
-
-                  if (index != 0) {
-                    showMessage(
-                      '${items[index]['label']} akan dibuat berikutnya',
-                    );
-                  }
-                }
-              },
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    items[index]['icon'] as IconData,
-                    size: 23,
-                    color: selected
-                        ? orange
-                        : const Color(0xFF555B60),
-                  ),
-
-                  const SizedBox(height: 3),
-
-                  Text(
-                    items[index]['label'] as String,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: selected
-                          ? orange
-                          : const Color(0xFF777777),
-                      fontWeight: selected
-                          ? FontWeight.w600
-                          : FontWeight.normal,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        }),
       ),
     );
   }

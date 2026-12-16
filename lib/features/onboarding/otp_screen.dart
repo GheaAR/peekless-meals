@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../customer/home_screen.dart';
+import '../customer/main_navigation.dart';
 
 const orange = Color(0xFFF47B20);
 
@@ -48,7 +48,7 @@ class _OtpScreenState extends State<OtpScreen> {
 
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (context) => const HomeScreen()),
+      MaterialPageRoute(builder: (context) => const MainNavigation()),
     );
   }
 
