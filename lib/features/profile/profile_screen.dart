@@ -1,18 +1,37 @@
-
 import 'package:material_ui/material_ui.dart';
 
+import '../customer/edit_profile_screen.dart';
+import '../customer/favorite_screen.dart';
+import '../customer/help_center_screen.dart';
+import '../customer/settings_screen.dart';
 import '../../shared/models/user_model.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
 
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
   static const Color orange = Color(0xFFF58220);
   static const Color brown = Color(0xFF96500E);
 
+  late final UserModel _user;
+  late String _fullName;
+  String _email = 'budi.lambo@email.com';
+  String _phone = '081234567890';
+
+  @override
+  void initState() {
+    super.initState();
+    // Data dummy sementara
+    _user = UserModel.dummy();
+    _fullName = _user.fullName;
+  }
+
   @override
   Widget build(BuildContext context) {
-    // Data dummy sementara
-    final user = UserModel.dummy();
     const double refundBalance = 50000;
 
     return Scaffold(
@@ -63,17 +82,14 @@ class ProfileScreen extends StatelessWidget {
                       height: 100,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        border: Border.all(
-                          color: Colors.black,
-                          width: 2,
-                        ),
+                        border: Border.all(color: Colors.black, width: 2),
                       ),
                       child: CircleAvatar(
                         backgroundColor: const Color(0xFFF5F5F5),
-                        backgroundImage: user.avatarUrl != null
-                            ? NetworkImage(user.avatarUrl!)
+                        backgroundImage: _user.avatarUrl != null
+                            ? NetworkImage(_user.avatarUrl!)
                             : null,
-                        child: user.avatarUrl == null
+                        child: _user.avatarUrl == null
                             ? const Icon(
                                 Icons.person,
                                 size: 65,
@@ -87,7 +103,7 @@ class ProfileScreen extends StatelessWidget {
 
                     // NAMA PENGGUNA
                     Text(
-                      user.fullName,
+                      _fullName,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 24,
@@ -101,21 +117,13 @@ class ProfileScreen extends StatelessWidget {
                     // REFUND BALANCE CARD
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.fromLTRB(
-                        24, 22, 24, 24,
-                      ),
+                      padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        border: Border.all(
-                          color: Colors.black,
-                          width: 2,
-                        ),
+                        border: Border.all(color: Colors.black, width: 2),
                         borderRadius: BorderRadius.circular(15),
                         boxShadow: const [
-                          BoxShadow(
-                            color: Colors.black,
-                            offset: Offset(0, 5),
-                          ),
+                          BoxShadow(color: Colors.black, offset: Offset(0, 5)),
                         ],
                       ),
                       child: Column(
@@ -135,10 +143,7 @@ class ProfileScreen extends StatelessWidget {
                           const SizedBox(height: 3),
 
                           Text(
-                            'Rp ${refundBalance.toStringAsFixed(0).replaceAllMapped(
-                              RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-                              (match) => '${match[1]}.',
-                            )}',
+                            'Rp ${refundBalance.toStringAsFixed(0).replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (match) => '${match[1]}.')}',
                             style: const TextStyle(
                               fontSize: 32,
                               fontWeight: FontWeight.bold,
@@ -194,10 +199,14 @@ class ProfileScreen extends StatelessWidget {
                       context,
                       icon: Icons.favorite_border,
                       title: 'Favorite',
-                      onTap: () => _openPlaceholder(
-                        context,
-                        'Favorite',
-                      ),
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const FavoriteScreen(),
+                          ),
+                        );
+                      },
                     ),
 
                     // MENU EDIT PROFIL
@@ -205,10 +214,32 @@ class ProfileScreen extends StatelessWidget {
                       context,
                       icon: Icons.manage_accounts_outlined,
                       title: 'Edit Profil',
-                      onTap: () => _openPlaceholder(
-                        context,
-                        'Edit Profil',
-                      ),
+                      onTap: () async {
+                        final updatedData = await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => EditProfileScreen(
+                              initialName: _fullName,
+                              initialEmail: _email,
+                              initialPhone: _phone,
+                            ),
+                          ),
+                        );
+
+                        if (updatedData is Map<String, String> && mounted) {
+                          setState(() {
+                            if (updatedData['name']?.isNotEmpty ?? false) {
+                              _fullName = updatedData['name']!;
+                            }
+                            if (updatedData['email']?.isNotEmpty ?? false) {
+                              _email = updatedData['email']!;
+                            }
+                            if (updatedData['phone']?.isNotEmpty ?? false) {
+                              _phone = updatedData['phone']!;
+                            }
+                          });
+                        }
+                      },
                     ),
 
                     // MENU PUSAT BANTUAN
@@ -216,10 +247,14 @@ class ProfileScreen extends StatelessWidget {
                       context,
                       icon: Icons.help_outline,
                       title: 'Pusat Bantuan',
-                      onTap: () => _openPlaceholder(
-                        context,
-                        'Pusat Bantuan',
-                      ),
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const HelpCenterScreen(),
+                          ),
+                        );
+                      },
                     ),
 
                     // MENU PENGATURAN
@@ -227,10 +262,14 @@ class ProfileScreen extends StatelessWidget {
                       context,
                       icon: Icons.tune,
                       title: 'Pengaturan',
-                      onTap: () => _openPlaceholder(
-                        context,
-                        'Pengaturan',
-                      ),
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const SettingsScreen(),
+                          ),
+                        );
+                      },
                     ),
 
                     // MENU DAFTAR MERCHANT
@@ -306,10 +345,7 @@ class ProfileScreen extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 11),
       decoration: BoxDecoration(
         color: Colors.white,
-        border: Border.all(
-          color: Colors.black,
-          width: 2,
-        ),
+        border: Border.all(color: Colors.black, width: 2),
         borderRadius: BorderRadius.circular(13),
       ),
       child: InkWell(
@@ -319,11 +355,7 @@ class ProfileScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 15),
           child: Row(
             children: [
-              Icon(
-                icon,
-                color: Colors.black,
-                size: 23,
-              ),
+              Icon(icon, color: Colors.black, size: 23),
               const SizedBox(width: 15),
               Expanded(
                 child: Text(
@@ -334,77 +366,9 @@ class ProfileScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              const Icon(
-                Icons.chevron_right,
-                color: Colors.black,
-                size: 25,
-              ),
+              const Icon(Icons.chevron_right, color: Colors.black, size: 25),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  // NAVIGASI HALAMAN SEMENTARA
-  void _openPlaceholder(BuildContext context, String title) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => ProfilePlaceholderScreen(title: title),
-      ),
-    );
-  }
-}
-
-// HALAMAN SEMENTARA UNTUK MENU PROFIL
-class ProfilePlaceholderScreen extends StatelessWidget {
-  final String title;
-
-  const ProfilePlaceholderScreen({
-    super.key,
-    required this.title,
-  });
-
-  static const Color brown = Color(0xFF96500E);
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        foregroundColor: brown,
-        elevation: 0,
-        title: Text(title),
-      ),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(
-              Icons.construction_outlined,
-              size: 65,
-              color: Color(0xFFF58220),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Halaman $title',
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Fitur ini sedang dalam tahap pengembangan.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Colors.grey,
-                fontSize: 14,
-              ),
-            ),
-          ],
         ),
       ),
     );
