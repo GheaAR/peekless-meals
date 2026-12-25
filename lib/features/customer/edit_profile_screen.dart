@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 const Color editOrange = Color(0xFFF47B20);
 const Color editBrown = Color(0xFFB8753F);

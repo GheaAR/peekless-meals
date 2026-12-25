@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 const Color favOrange = Color(0xFFF47B20);
 const Color favBrown = Color(0xFFB8753F);
@@ -114,9 +114,8 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
   List<FavoriteDealItem> get _filteredItems {
     return _items.where((item) {
       if (!item.isFavorite) return false;
-      final matchesTab = _selectedFilter == 0
-          ? !item.isRestaurant
-          : item.isRestaurant;
+      final matchesTab =
+          _selectedFilter == 0 ? !item.isRestaurant : item.isRestaurant;
       if (!matchesTab) return false;
 
       if (_query.trim().isEmpty) return true;
@@ -309,7 +308,7 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
                   height: 190,
                   width: double.infinity,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => Container(
+                  errorBuilder: (context, error, stackTrace) => Container(
                     height: 190,
                     color: const Color(0xFFFFF3E8),
                     child: const Center(

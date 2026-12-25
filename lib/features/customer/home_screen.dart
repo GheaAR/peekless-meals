@@ -18,6 +18,12 @@ class FoodCategory {
   final String name;
 
   const FoodCategory({required this.id, required this.name});
+
+  static const List<FoodCategory> dummyList = [
+    FoodCategory(id: 'cat-1', name: 'Makanan Berat'),
+    FoodCategory(id: 'cat-2', name: 'Minuman'),
+    FoodCategory(id: 'cat-3', name: 'Bakery'),
+  ];
 }
 
 // =====================================
@@ -42,6 +48,49 @@ class Restaurant {
     required this.image,
     required this.availableDeals,
   });
+
+  static const List<Restaurant> dummyList = [
+    Restaurant(
+      id: 'res-1',
+      name: 'Bakery Enak',
+      category: 'Bakery',
+      rating: '4.8',
+      distance: '0.8 km',
+      image:
+          'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=600',
+      availableDeals: 2,
+    ),
+    Restaurant(
+      id: 'res-2',
+      name: 'Warteg Bahari Express',
+      category: 'Makanan Berat',
+      rating: '4.8',
+      distance: '0.5 km',
+      image:
+          'https://images.unsplash.com/photo-1512058564366-18510be2db19?w=600',
+      availableDeals: 3,
+    ),
+    Restaurant(
+      id: 'res-3',
+      name: 'Ayam Bakar Mas Mono',
+      category: 'Makanan Berat',
+      rating: '4.6',
+      distance: '1.2 km',
+      image:
+          'https://images.unsplash.com/photo-1598515214211-89d3c73ae83b?w=600',
+      availableDeals: 1,
+    ),
+    Restaurant(
+      id: 'res-4',
+      name: 'Kopi Kenanga Senja',
+      category: 'Minuman',
+      rating: '4.9',
+      distance: '0.8 km',
+      image:
+          'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=600',
+      availableDeals: 5,
+    ),
+  ];
 }
 
 // =====================================
@@ -64,6 +113,27 @@ class SpecialDeal {
     required this.originalPrice,
     required this.image,
   });
+
+  static const List<SpecialDeal> dummyList = [
+    SpecialDeal(
+      id: 'deal-1',
+      title: 'Special Deals',
+      description:
+          'Isi kotak ini benar-benar rahasia, tapi dijamin mengenyangkan!',
+      price: 'Rp 25k',
+      originalPrice: 'Rp 65k',
+      image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=600',
+    ),
+    SpecialDeal(
+      id: 'deal-2',
+      title: 'Mystery Pastry Box',
+      description:
+          'Aneka roti dan kue segar pilihan akhir hari dengan harga hemat.',
+      price: 'Rp 20k',
+      originalPrice: 'Rp 50k',
+      image: 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=600',
+    ),
+  ];
 }
 
 // =====================================
@@ -77,9 +147,9 @@ class HomeScreen extends StatefulWidget {
 
   const HomeScreen({
     super.key,
-    this.categories = const [],
-    this.restaurants = const [],
-    this.deals = const [],
+    this.categories = FoodCategory.dummyList,
+    this.restaurants = Restaurant.dummyList,
+    this.deals = SpecialDeal.dummyList,
   });
 
   @override
@@ -93,11 +163,28 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Timer? countdownTimer;
 
+  List<FoodCategory> get _categories =>
+      widget.categories.isNotEmpty ? widget.categories : FoodCategory.dummyList;
+
+  List<SpecialDeal> get _deals =>
+      widget.deals.isNotEmpty ? widget.deals : SpecialDeal.dummyList;
+
+  List<Restaurant> get _restaurants =>
+      widget.restaurants.isNotEmpty ? widget.restaurants : Restaurant.dummyList;
+
+  List<Restaurant> get _filteredRestaurants {
+    if (selectedCategory == 0) return _restaurants;
+    final categoryName = _categories[selectedCategory - 1].name.toLowerCase();
+    return _restaurants
+        .where((r) => r.category.toLowerCase() == categoryName)
+        .toList();
+  }
+
   @override
   void initState() {
     super.initState();
 
-    if (widget.deals.isNotEmpty) {
+    if (_deals.isNotEmpty) {
       countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
         if (!mounted || remaining.inSeconds <= 0) {
           timer.cancel();
@@ -150,7 +237,7 @@ class _HomeScreenState extends State<HomeScreen> {
       context,
       MaterialPageRoute(
         builder: (context) => SearchScreen(
-          stores: widget.restaurants.map((restaurant) {
+          stores: _restaurants.map((restaurant) {
             return SearchStore(
               id: restaurant.id,
               name: restaurant.name,
@@ -161,9 +248,7 @@ class _HomeScreenState extends State<HomeScreen> {
               priceRange: '-',
             );
           }).toList(),
-          categories: widget.categories
-              .map((category) => category.name)
-              .toList(),
+          categories: _categories.map((category) => category.name).toList(),
         ),
       ),
     );
@@ -196,14 +281,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
                     _buildCategories(),
 
-                    if (widget.deals.isNotEmpty) ...[
+                    if (_deals.isNotEmpty) ...[
                       const SizedBox(height: 38),
                       _buildDealTitle(),
                       const SizedBox(height: 16),
                       _buildDealList(),
                     ],
 
-                    if (widget.restaurants.isNotEmpty) ...[
+                    if (_restaurants.isNotEmpty) ...[
                       const SizedBox(height: 36),
                       _buildRestaurantTitle(),
                       const SizedBox(height: 16),
@@ -328,11 +413,11 @@ class _HomeScreenState extends State<HomeScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 18),
         child: Row(
           children: [
-            ...List.generate(widget.categories.length + 1, (index) {
+            ...List.generate(_categories.length + 1, (index) {
               final isAll = index == 0;
               final selected = selectedCategory == index;
 
-              final label = isAll ? 'Semua' : widget.categories[index - 1].name;
+              final label = isAll ? 'Semua' : _categories[index - 1].name;
 
               final width = isAll
                   ? 94.0
@@ -435,10 +520,10 @@ class _HomeScreenState extends State<HomeScreen> {
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 17),
-        itemCount: widget.deals.length,
+        itemCount: _deals.length,
         separatorBuilder: (_, index) => const SizedBox(width: 12),
         itemBuilder: (context, index) {
-          final deal = widget.deals[index];
+          final deal = _deals[index];
 
           return Container(
             width: 340,
@@ -581,10 +666,22 @@ class _HomeScreenState extends State<HomeScreen> {
   // =====================================
 
   Widget _buildRestaurantList() {
+    final visibleRestaurants = _filteredRestaurants;
+
+    if (visibleRestaurants.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 17, vertical: 16),
+        child: Text(
+          'Belum ada restoran pada kategori ini.',
+          style: TextStyle(fontSize: 13, color: Colors.grey),
+        ),
+      );
+    }
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 17),
       child: Column(
-        children: widget.restaurants.map((restaurant) {
+        children: visibleRestaurants.map((restaurant) {
           return Container(
             height: 110,
             margin: const EdgeInsets.only(bottom: 14),

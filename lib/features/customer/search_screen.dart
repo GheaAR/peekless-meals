@@ -1,5 +1,5 @@
+import 'package:flutter/material.dart';
 
-import 'package:material_ui/material_ui.dart';
 import 'filter_screen.dart';
 
 const Color orange = Color(0xFFF47B20);
@@ -53,9 +53,7 @@ class SearchScreen extends StatefulWidget {
 }
 
 class _SearchScreenState extends State<SearchScreen> {
-
-  final TextEditingController _searchController =
-      TextEditingController();
+  final TextEditingController _searchController = TextEditingController();
 
   String _searchQuery = '';
 
@@ -75,11 +73,9 @@ class _SearchScreenState extends State<SearchScreen> {
   // =====================================
 
   List<SearchStore> get _filteredStores {
-
     final query = _searchQuery.toLowerCase().trim();
 
     List<SearchStore> results = widget.stores.where((store) {
-
       final matchesSearch =
           query.isEmpty ||
           store.name.toLowerCase().contains(query) ||
@@ -87,11 +83,9 @@ class _SearchScreenState extends State<SearchScreen> {
 
       final matchesCategory =
           _selectedCategory == 'Semua' ||
-          store.category.toLowerCase() ==
-              _selectedCategory.toLowerCase();
+          store.category.toLowerCase() == _selectedCategory.toLowerCase();
 
-      final matchesRating =
-          store.rating >= _minimumRating;
+      final matchesRating = store.rating >= _minimumRating;
 
       final distanceValue = _getDistance(store.distance);
 
@@ -100,8 +94,7 @@ class _SearchScreenState extends State<SearchScreen> {
       if (_selectedDistance == '< 1km') {
         matchesDistance = distanceValue < 1;
       } else if (_selectedDistance == '1–3km') {
-        matchesDistance =
-            distanceValue >= 1 && distanceValue <= 3;
+        matchesDistance = distanceValue >= 1 && distanceValue <= 3;
       } else if (_selectedDistance == '5km+') {
         matchesDistance = distanceValue >= 5;
       }
@@ -110,24 +103,18 @@ class _SearchScreenState extends State<SearchScreen> {
           matchesCategory &&
           matchesRating &&
           matchesDistance;
-
     }).toList();
 
     // SORTING
-
     if (_sortBy == 'Terdekat') {
       results.sort(
-        (a, b) => _getDistance(a.distance)
-            .compareTo(_getDistance(b.distance)),
+        (a, b) => _getDistance(a.distance).compareTo(_getDistance(b.distance)),
       );
     } else if (_sortBy == 'Rating Tertinggi') {
-      results.sort(
-        (a, b) => b.rating.compareTo(a.rating),
-      );
+      results.sort((a, b) => b.rating.compareTo(a.rating));
     } else if (_sortBy == 'Harga Terendah') {
       results.sort(
-        (a, b) => _getPrice(a.priceRange)
-            .compareTo(_getPrice(b.priceRange)),
+        (a, b) => _getPrice(a.priceRange).compareTo(_getPrice(b.priceRange)),
       );
     }
 
@@ -139,12 +126,7 @@ class _SearchScreenState extends State<SearchScreen> {
   // =====================================
 
   double _getDistance(String distance) {
-    final value = double.tryParse(
-      distance.replaceAll(
-        RegExp(r'[^0-9.]'),
-        '',
-      ),
-    );
+    final value = double.tryParse(distance.replaceAll(RegExp(r'[^0-9.]'), ''));
 
     return value ?? 999999;
   }
@@ -154,12 +136,7 @@ class _SearchScreenState extends State<SearchScreen> {
   // =====================================
 
   double _getPrice(String price) {
-    final value = double.tryParse(
-      price.replaceAll(
-        RegExp(r'[^0-9]'),
-        '',
-      ),
-    );
+    final value = double.tryParse(price.replaceAll(RegExp(r'[^0-9]'), ''));
 
     return value ?? 999999999;
   }
@@ -218,7 +195,6 @@ class _SearchScreenState extends State<SearchScreen> {
   // =====================================
 
   Future<void> _openFilterScreen() async {
-
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
@@ -236,17 +212,10 @@ class _SearchScreenState extends State<SearchScreen> {
 
     if (result is Map) {
       setState(() {
-        _selectedCategory =
-            result['category'] as String? ?? 'Semua';
-
-        _selectedDistance =
-            result['distance'] as String? ?? 'Semua';
-
-        _minimumRating =
-            (result['minimumRating'] as num?)?.toDouble() ?? 0;
-
-        _sortBy =
-            result['sortBy'] as String? ?? 'Terdekat';
+        _selectedCategory = result['category'] as String? ?? 'Semua';
+        _selectedDistance = result['distance'] as String? ?? 'Semua';
+        _minimumRating = (result['minimumRating'] as num?)?.toDouble() ?? 0;
+        _sortBy = result['sortBy'] as String? ?? 'Terdekat';
       });
     }
   }
@@ -278,19 +247,15 @@ class _SearchScreenState extends State<SearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-
     final results = _filteredStores;
 
-    final isSearching =
-        _searchQuery.isNotEmpty || _hasActiveFilter;
+    final isSearching = _searchQuery.isNotEmpty || _hasActiveFilter;
 
     return Scaffold(
       backgroundColor: Colors.white,
-
       body: SafeArea(
         child: Column(
           children: [
-
             // HEADER SEARCH
             _buildSearchHeader(),
 
@@ -314,32 +279,19 @@ class _SearchScreenState extends State<SearchScreen> {
   // =====================================
 
   Widget _buildSearchHeader() {
-
     return Container(
       height: 80,
       padding: const EdgeInsets.symmetric(horizontal: 20),
-
       decoration: const BoxDecoration(
         color: Colors.white,
-        border: Border(
-          bottom: BorderSide(
-            color: Colors.black,
-            width: 4,
-          ),
-        ),
+        border: Border(bottom: BorderSide(color: Colors.black, width: 4)),
       ),
-
       child: Row(
         children: [
-
           // BACK
           GestureDetector(
             onTap: () => Navigator.pop(context),
-            child: const Icon(
-              Icons.arrow_back,
-              color: brown,
-              size: 27,
-            ),
+            child: const Icon(Icons.arrow_back, color: brown, size: 27),
           ),
 
           const SizedBox(width: 30),
@@ -348,40 +300,24 @@ class _SearchScreenState extends State<SearchScreen> {
           Expanded(
             child: Container(
               height: 42,
-
               decoration: BoxDecoration(
                 color: Colors.white,
-                border: Border.all(
-                  color: const Color(0xFF777777),
-                  width: 1,
-                ),
+                border: Border.all(color: const Color(0xFF777777), width: 1),
               ),
-
               child: Row(
                 children: [
-
                   const SizedBox(width: 10),
-
-                  const Icon(
-                    Icons.search,
-                    color: Color(0xFF444444),
-                    size: 22,
-                  ),
-
+                  const Icon(Icons.search, color: Color(0xFF444444), size: 22),
                   const SizedBox(width: 8),
-
                   Expanded(
                     child: TextField(
                       controller: _searchController,
-
                       onChanged: (value) {
                         setState(() {
                           _searchQuery = value;
                         });
                       },
-
                       onSubmitted: _saveSearch,
-
                       decoration: const InputDecoration(
                         hintText: 'Cari makanan atau toko...',
                         hintStyle: TextStyle(
@@ -392,20 +328,13 @@ class _SearchScreenState extends State<SearchScreen> {
                         contentPadding: EdgeInsets.zero,
                         isDense: true,
                       ),
-
-                      style: const TextStyle(
-                        fontSize: 14,
-                      ),
+                      style: const TextStyle(fontSize: 14),
                     ),
                   ),
-
                   if (_searchQuery.isNotEmpty)
                     IconButton(
                       onPressed: _clearSearch,
-                      icon: const Icon(
-                        Icons.close,
-                        size: 18,
-                      ),
+                      icon: const Icon(Icons.close, size: 18),
                     ),
                 ],
               ),
@@ -417,11 +346,7 @@ class _SearchScreenState extends State<SearchScreen> {
           // FILTER BUTTON
           GestureDetector(
             onTap: _openFilterScreen,
-            child: const Icon(
-              Icons.tune,
-              color: brown,
-              size: 25,
-            ),
+            child: const Icon(Icons.tune, color: brown, size: 25),
           ),
         ],
       ),
@@ -433,27 +358,18 @@ class _SearchScreenState extends State<SearchScreen> {
   // =====================================
 
   Widget _buildInitialContent() {
-
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
-
       children: [
-
         // SEARCH HISTORY
         if (_searchHistory.isNotEmpty) ...[
-
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-
               const Text(
                 'Pencarian Terakhir',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
-
               GestureDetector(
                 onTap: _deleteAllHistory,
                 child: const Text(
@@ -467,14 +383,10 @@ class _SearchScreenState extends State<SearchScreen> {
               ),
             ],
           ),
-
           const SizedBox(height: 10),
-
           ..._searchHistory.map((history) {
-
             return Container(
               height: 65,
-
               decoration: const BoxDecoration(
                 border: Border(
                   bottom: BorderSide(
@@ -484,54 +396,35 @@ class _SearchScreenState extends State<SearchScreen> {
                   ),
                 ),
               ),
-
               child: Row(
                 children: [
-
-                  const Icon(
-                    Icons.history,
-                    color: Color(0xFF555555),
-                    size: 23,
-                  ),
-
+                  const Icon(Icons.history, color: Color(0xFF555555), size: 23),
                   const SizedBox(width: 12),
-
                   Expanded(
                     child: GestureDetector(
                       onTap: () => _selectHistory(history),
                       child: Text(
                         history,
-                        style: const TextStyle(
-                          fontSize: 15,
-                        ),
+                        style: const TextStyle(fontSize: 15),
                       ),
                     ),
                   ),
-
                   IconButton(
                     onPressed: () => _deleteHistory(history),
-                    icon: const Icon(
-                      Icons.close,
-                      color: Color(0xFF555555),
-                    ),
+                    icon: const Icon(Icons.close, color: Color(0xFF555555)),
                   ),
                 ],
               ),
             );
           }),
-
           const SizedBox(height: 35),
         ],
 
         // RECOMMENDATION TITLE
         const Text(
           'Rekomendasi Toko',
-          style: TextStyle(
-            fontSize: 19,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
         ),
-
         const SizedBox(height: 16),
 
         // RECOMMENDATION LIST
@@ -545,51 +438,29 @@ class _SearchScreenState extends State<SearchScreen> {
   // =====================================
 
   Widget _buildSearchResults(List<SearchStore> results) {
-
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-
       children: [
-
         if (_hasActiveFilter) ...[
           Wrap(
             spacing: 7,
             runSpacing: 7,
             children: [
-
-              if (_selectedCategory != 'Semua')
-                _filterChip(_selectedCategory),
-
-              if (_selectedDistance != 'Semua')
-                _filterChip(_selectedDistance),
-
+              if (_selectedCategory != 'Semua') _filterChip(_selectedCategory),
+              if (_selectedDistance != 'Semua') _filterChip(_selectedDistance),
               if (_minimumRating > 0)
-                _filterChip(
-                  '${_minimumRating.toStringAsFixed(1)}+',
-                ),
-
-              if (_sortBy != 'Terdekat')
-                _filterChip(_sortBy),
+                _filterChip('${_minimumRating.toStringAsFixed(1)}+'),
+              if (_sortBy != 'Terdekat') _filterChip(_sortBy),
             ],
           ),
-
           const SizedBox(height: 15),
         ],
-
         Text(
           '${results.length} toko ditemukan',
-          style: const TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.bold,
-          ),
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
         ),
-
         const SizedBox(height: 16),
-
-        if (results.isEmpty)
-          _buildEmptyState()
-        else
-          _buildStoreList(results),
+        if (results.isEmpty) _buildEmptyState() else _buildStoreList(results),
       ],
     );
   }
@@ -599,18 +470,12 @@ class _SearchScreenState extends State<SearchScreen> {
   // =====================================
 
   Widget _filterChip(String label) {
-
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 7,
-      ),
-
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
         color: const Color(0xFFFFE5CC),
         borderRadius: BorderRadius.circular(20),
       ),
-
       child: Text(
         label,
         style: const TextStyle(
@@ -627,24 +492,18 @@ class _SearchScreenState extends State<SearchScreen> {
   // =====================================
 
   Widget _buildStoreList(List<SearchStore> stores) {
-
     if (stores.isEmpty) {
       return _buildEmptyState();
     }
 
     return Column(
       children: stores.map((store) {
-
         return Container(
           width: double.infinity,
           margin: const EdgeInsets.only(bottom: 24),
-
           decoration: BoxDecoration(
             color: Colors.white,
-            border: Border.all(
-              color: Colors.black,
-              width: 2,
-            ),
+            border: Border.all(color: Colors.black, width: 2),
             boxShadow: const [
               BoxShadow(
                 color: Colors.black,
@@ -653,20 +512,16 @@ class _SearchScreenState extends State<SearchScreen> {
               ),
             ],
           ),
-
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-
               // IMAGE
               SizedBox(
                 height: 194,
                 width: double.infinity,
-
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-
                     store.image.isNotEmpty
                         ? Image.network(
                             store.image,
@@ -676,7 +531,6 @@ class _SearchScreenState extends State<SearchScreen> {
                             },
                           )
                         : _buildImagePlaceholder(),
-
                     if (store.badge.isNotEmpty)
                       Positioned(
                         top: 16,
@@ -686,18 +540,11 @@ class _SearchScreenState extends State<SearchScreen> {
                             horizontal: 12,
                             vertical: 7,
                           ),
-
                           decoration: BoxDecoration(
-                            color: store.badge.toUpperCase() ==
-                                    'SURPRISE DEAL'
+                            color: store.badge.toUpperCase() == 'SURPRISE DEAL'
                                 ? orange
                                 : const Color(0xFF222222),
-
-                            border: Border.all(
-                              color: Colors.black,
-                              width: 1.5,
-                            ),
-
+                            border: Border.all(color: Colors.black, width: 1.5),
                             boxShadow: const [
                               BoxShadow(
                                 color: Colors.black,
@@ -706,7 +553,6 @@ class _SearchScreenState extends State<SearchScreen> {
                               ),
                             ],
                           ),
-
                           child: Text(
                             store.badge.toUpperCase(),
                             style: const TextStyle(
@@ -724,16 +570,13 @@ class _SearchScreenState extends State<SearchScreen> {
               // STORE INFORMATION
               Padding(
                 padding: const EdgeInsets.all(15),
-
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-
                     // NAME AND RATING
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-
                         Expanded(
                           child: Text(
                             store.name,
@@ -745,21 +588,15 @@ class _SearchScreenState extends State<SearchScreen> {
                             ),
                           ),
                         ),
-
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 7,
                             vertical: 4,
                           ),
-
                           decoration: BoxDecoration(
                             color: green,
-                            border: Border.all(
-                              color: Colors.black,
-                              width: 1.5,
-                            ),
+                            border: Border.all(color: Colors.black, width: 1.5),
                           ),
-
                           child: Row(
                             children: [
                               const Icon(
@@ -767,9 +604,7 @@ class _SearchScreenState extends State<SearchScreen> {
                                 color: Colors.white,
                                 size: 13,
                               ),
-
                               const SizedBox(width: 3),
-
                               Text(
                                 store.rating.toStringAsFixed(1),
                                 style: const TextStyle(
@@ -800,20 +635,15 @@ class _SearchScreenState extends State<SearchScreen> {
                     // DISTANCE
                     Row(
                       children: [
-
                         const Icon(
                           Icons.navigation_outlined,
                           size: 14,
                           color: Color(0xFF555555),
                         ),
-
                         const SizedBox(width: 5),
-
                         Text(
                           store.distance,
-                          style: const TextStyle(
-                            fontSize: 12,
-                          ),
+                          style: const TextStyle(fontSize: 12),
                         ),
                       ],
                     ),
@@ -823,7 +653,6 @@ class _SearchScreenState extends State<SearchScreen> {
                     // PRICE AND BUTTON
                     Row(
                       children: [
-
                         Expanded(
                           child: Text(
                             store.priceRange,
@@ -833,7 +662,6 @@ class _SearchScreenState extends State<SearchScreen> {
                             ),
                           ),
                         ),
-
                         _buildStoreButton(store),
                       ],
                     ),
@@ -852,41 +680,21 @@ class _SearchScreenState extends State<SearchScreen> {
   // =====================================
 
   Widget _buildStoreButton(SearchStore store) {
-
     return GestureDetector(
       onTap: () {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Memilih ${store.name}'),
-          ),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Memilih ${store.name}')));
       },
-
       child: Container(
-        constraints: const BoxConstraints(
-          minWidth: 120,
-        ),
-
-        padding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 10,
-        ),
-
+        constraints: const BoxConstraints(minWidth: 120),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
           color: orange,
-          border: Border.all(
-            color: Colors.black,
-            width: 2,
-          ),
+          border: Border.all(color: Colors.black, width: 2),
           boxShadow: const [
-            BoxShadow(
-              color: Colors.black,
-              offset: Offset(3, 4),
-              blurRadius: 0,
-            ),
+            BoxShadow(color: Colors.black, offset: Offset(3, 4), blurRadius: 0),
           ],
         ),
-
         child: Text(
           store.buttonLabel,
           textAlign: TextAlign.center,
@@ -905,15 +713,10 @@ class _SearchScreenState extends State<SearchScreen> {
   // =====================================
 
   Widget _buildImagePlaceholder() {
-
     return Container(
       color: const Color(0xFFEEEEEE),
       child: const Center(
-        child: Icon(
-          Icons.restaurant,
-          size: 55,
-          color: Colors.grey,
-        ),
+        child: Icon(Icons.restaurant, size: 55, color: Colors.grey),
       ),
     );
   }
@@ -923,38 +726,21 @@ class _SearchScreenState extends State<SearchScreen> {
   // =====================================
 
   Widget _buildEmptyState() {
-
     return Padding(
       padding: const EdgeInsets.only(top: 65),
-
       child: Center(
         child: Column(
           children: [
-
-            Icon(
-              Icons.search_off,
-              size: 65,
-              color: Colors.grey.shade400,
-            ),
-
+            Icon(Icons.search_off, size: 65, color: Colors.grey.shade400),
             const SizedBox(height: 15),
-
             const Text(
               'Toko tidak ditemukan',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
-
             const SizedBox(height: 7),
-
             Text(
               'Coba kata kunci atau filter lainnya.',
-              style: TextStyle(
-                color: Colors.grey.shade600,
-                fontSize: 13,
-              ),
+              style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
             ),
           ],
         ),
@@ -967,42 +753,21 @@ class _SearchScreenState extends State<SearchScreen> {
   // =====================================
 
   Widget _buildBottomNavigation() {
-
     final items = [
-      {
-        'icon': Icons.explore,
-        'label': 'Explore',
-      },
-      {
-        'icon': Icons.map_outlined,
-        'label': 'Map',
-      },
-      {
-        'icon': Icons.receipt_long_outlined,
-        'label': 'Orders',
-      },
-      {
-        'icon': Icons.person_outline,
-        'label': 'Profile',
-      },
+      {'icon': Icons.explore, 'label': 'Explore'},
+      {'icon': Icons.map_outlined, 'label': 'Map'},
+      {'icon': Icons.receipt_long_outlined, 'label': 'Orders'},
+      {'icon': Icons.person_outline, 'label': 'Profile'},
     ];
 
     return Container(
       height: 65,
-
       decoration: const BoxDecoration(
         color: Colors.white,
-        border: Border(
-          top: BorderSide(
-            color: Color(0xFFDDDDDD),
-            width: 1,
-          ),
-        ),
+        border: Border(top: BorderSide(color: Color(0xFFDDDDDD), width: 1)),
       ),
-
       child: Row(
         children: List.generate(items.length, (index) {
-
           final selected = selectedNav == index;
 
           return Expanded(
@@ -1024,29 +789,20 @@ class _SearchScreenState extends State<SearchScreen> {
                   Navigator.pop(context);
                 }
               },
-
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
-
                 children: [
-
                   Icon(
                     items[index]['icon'] as IconData,
                     size: 22,
-                    color: selected
-                        ? orange
-                        : const Color(0xFF555B60),
+                    color: selected ? orange : const Color(0xFF555B60),
                   ),
-
                   const SizedBox(height: 3),
-
                   Text(
                     items[index]['label'] as String,
                     style: TextStyle(
                       fontSize: 10,
-                      color: selected
-                          ? orange
-                          : const Color(0xFF777777),
+                      color: selected ? orange : const Color(0xFF777777),
                     ),
                   ),
                 ],

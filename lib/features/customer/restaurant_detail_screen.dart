@@ -116,16 +116,17 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                         child: Image.network(
                           store.imageUrl,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Container(
-                            color: const Color(0xFFFFF3E8),
-                            child: const Center(
-                              child: Icon(
-                                Icons.storefront,
-                                size: 60,
-                                color: detailOrange,
+                          errorBuilder: (context, error, stackTrace) =>
+                              Container(
+                                color: const Color(0xFFFFF3E8),
+                                child: const Center(
+                                  child: Icon(
+                                    Icons.storefront,
+                                    size: 60,
+                                    color: detailOrange,
+                                  ),
+                                ),
                               ),
-                            ),
-                          ),
                         ),
                       ),
                     ),
@@ -157,12 +158,13 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                                   width: 68,
                                   height: 68,
                                   fit: BoxFit.cover,
-                                  errorBuilder: (_, _, _) => Container(
-                                    width: 68,
-                                    height: 68,
-                                    color: const Color(0xFFEEEEEE),
-                                    child: const Icon(Icons.bakery_dining),
-                                  ),
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      Container(
+                                        width: 68,
+                                        height: 68,
+                                        color: const Color(0xFFEEEEEE),
+                                        child: const Icon(Icons.bakery_dining),
+                                      ),
                                 ),
                               ),
                               const SizedBox(width: 14),
@@ -306,10 +308,11 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                                   height: 150,
                                   width: double.infinity,
                                   fit: BoxFit.cover,
-                                  errorBuilder: (_, _, _) => Container(
-                                    height: 150,
-                                    color: const Color(0xFFFFF3E8),
-                                  ),
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      Container(
+                                        height: 150,
+                                        color: const Color(0xFFFFF3E8),
+                                      ),
                                 ),
                               ),
                               Positioned(

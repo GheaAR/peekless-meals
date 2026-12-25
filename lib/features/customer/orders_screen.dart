@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import 'order_qr_screen.dart';
 
@@ -126,7 +126,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     width: 40,
                     height: 40,
                     fit: BoxFit.contain,
-                    errorBuilder: (_, _, _) => const Icon(
+                    errorBuilder: (context, error, stackTrace) => const Icon(
                       Icons.receipt_long,
                       color: ordersOrange,
                       size: 32,
@@ -255,7 +255,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   width: 72,
                   height: 72,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => Container(
+                  errorBuilder: (context, error, stackTrace) => Container(
                     width: 72,
                     height: 72,
                     color: const Color(0xFFFFF3E8),

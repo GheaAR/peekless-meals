@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
@@ -347,9 +347,8 @@ class _MapsScreenState extends State<MapsScreen> {
                                 onTap: () => _selectStore(index),
                                 child: Container(
                                   decoration: BoxDecoration(
-                                    color: isSelected
-                                        ? mapOrange
-                                        : Colors.white,
+                                    color:
+                                        isSelected ? mapOrange : Colors.white,
                                     shape: BoxShape.circle,
                                     border: Border.all(
                                       color: Colors.black,
@@ -464,202 +463,217 @@ class _MapsScreenState extends State<MapsScreen> {
                               ),
                             )
                           : selectedStore == null
-                          ? const Text(
-                              'Tidak ada toko ditemukan di peta.',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            )
-                          : Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(12),
-                                      child: Image.network(
-                                        selectedStore.imageUrl,
-                                        width: 68,
-                                        height: 68,
-                                        fit: BoxFit.cover,
-                                        errorBuilder: (_, _, _) => Container(
-                                          width: 68,
-                                          height: 68,
-                                          color: const Color(0xFFFFF3E8),
-                                          child: const Icon(
-                                            Icons.storefront,
-                                            color: mapOrange,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Row(
-                                            children: [
-                                              Expanded(
-                                                child: Text(
-                                                  selectedStore.name,
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: const TextStyle(
-                                                    fontSize: 17,
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
-                                                ),
-                                              ),
-                                              const SizedBox(width: 6),
-                                              Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                      horizontal: 8,
-                                                      vertical: 3,
-                                                    ),
-                                                decoration: BoxDecoration(
-                                                  color: const Color(
-                                                    0xFFEAF7EB,
-                                                  ),
-                                                  borderRadius:
-                                                      BorderRadius.circular(6),
-                                                  border: Border.all(
-                                                    color: mapGreen,
-                                                  ),
-                                                ),
-                                                child: const Text(
-                                                  'OPEN NOW',
-                                                  style: TextStyle(
-                                                    fontSize: 10,
-                                                    fontWeight: FontWeight.bold,
-                                                    color: mapGreen,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 4),
-                                          Row(
-                                            children: [
-                                              const Icon(
-                                                Icons.location_on_outlined,
-                                                size: 14,
-                                                color: Color(0xFF666666),
-                                              ),
-                                              const SizedBox(width: 3),
-                                              Text(
-                                                '${_formatShortDistance(selectedStore)} dari lokasimu',
-                                                style: const TextStyle(
-                                                  fontSize: 12,
-                                                  color: Color(0xFF666666),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 7),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 10,
-                                              vertical: 4,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFF222222),
-                                              borderRadius:
-                                                  BorderRadius.circular(20),
-                                            ),
-                                            child: Text(
-                                              selectedStore.category,
-                                              style: const TextStyle(
-                                                fontSize: 11,
-                                                color: Colors.white,
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const Padding(
-                                  padding: EdgeInsets.symmetric(vertical: 11),
-                                  child: Divider(
-                                    height: 1,
-                                    color: Color(0xFFDDDDDD),
+                              ? const Text(
+                                  'Tidak ada toko ditemukan di peta.',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
                                   ),
-                                ),
-                                Row(
+                                )
+                              : Column(
+                                  mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Column(
+                                    Row(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        const Text(
-                                          'Mulai dari',
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            color: Color(0xFF777777),
+                                        ClipRRect(
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                          child: Image.network(
+                                            selectedStore.imageUrl,
+                                            width: 68,
+                                            height: 68,
+                                            fit: BoxFit.cover,
+                                            errorBuilder:
+                                                (context, error, stackTrace) =>
+                                                    Container(
+                                              width: 68,
+                                              height: 68,
+                                              color: const Color(0xFFFFF3E8),
+                                              child: const Icon(
+                                                Icons.storefront,
+                                                color: mapOrange,
+                                              ),
+                                            ),
                                           ),
                                         ),
-                                        Text(
-                                          selectedStore.startingPrice,
-                                          style: const TextStyle(
-                                            fontSize: 19,
-                                            fontWeight: FontWeight.w800,
-                                            color: mapOrange,
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Row(
+                                                children: [
+                                                  Expanded(
+                                                    child: Text(
+                                                      selectedStore.name,
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: const TextStyle(
+                                                        fontSize: 17,
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 6),
+                                                  Container(
+                                                    padding: const EdgeInsets
+                                                        .symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 3,
+                                                    ),
+                                                    decoration: BoxDecoration(
+                                                      color: const Color(
+                                                        0xFFEAF7EB,
+                                                      ),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              6),
+                                                      border: Border.all(
+                                                        color: mapGreen,
+                                                      ),
+                                                    ),
+                                                    child: const Text(
+                                                      'OPEN NOW',
+                                                      style: TextStyle(
+                                                        fontSize: 10,
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                        color: mapGreen,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                              const SizedBox(height: 4),
+                                              Row(
+                                                children: [
+                                                  const Icon(
+                                                    Icons.location_on_outlined,
+                                                    size: 14,
+                                                    color: Color(0xFF666666),
+                                                  ),
+                                                  const SizedBox(width: 3),
+                                                  Text(
+                                                    '${_formatShortDistance(selectedStore)} dari lokasimu',
+                                                    style: const TextStyle(
+                                                      fontSize: 12,
+                                                      color: Color(0xFF666666),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                              const SizedBox(height: 7),
+                                              Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 10,
+                                                  vertical: 4,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color:
+                                                      const Color(0xFF222222),
+                                                  borderRadius:
+                                                      BorderRadius.circular(20),
+                                                ),
+                                                child: Text(
+                                                  selectedStore.category,
+                                                  style: const TextStyle(
+                                                    fontSize: 11,
+                                                    color: Colors.white,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         ),
                                       ],
                                     ),
-                                    const Spacer(),
-                                    SizedBox(
-                                      height: 44,
-                                      child: ElevatedButton(
-                                        onPressed: () =>
-                                            _openStoreDetail(selectedStore),
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: mapOrange,
-                                          foregroundColor: Colors.white,
-                                          elevation: 0,
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 16,
-                                          ),
-                                          side: const BorderSide(
-                                            color: Colors.black,
-                                            width: 1.5,
-                                          ),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              11,
-                                            ),
-                                          ),
-                                        ),
-                                        child: const Row(
-                                          mainAxisSize: MainAxisSize.min,
+                                    const Padding(
+                                      padding:
+                                          EdgeInsets.symmetric(vertical: 11),
+                                      child: Divider(
+                                        height: 1,
+                                        color: Color(0xFFDDDDDD),
+                                      ),
+                                    ),
+                                    Row(
+                                      children: [
+                                        Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
                                           children: [
-                                            Text(
-                                              'LIHAT DETAIL',
+                                            const Text(
+                                              'Mulai dari',
                                               style: TextStyle(
-                                                fontSize: 12.5,
-                                                fontWeight: FontWeight.bold,
-                                                letterSpacing: 0.5,
+                                                fontSize: 11,
+                                                color: Color(0xFF777777),
                                               ),
                                             ),
-                                            SizedBox(width: 6),
-                                            Icon(Icons.arrow_forward, size: 17),
+                                            Text(
+                                              selectedStore.startingPrice,
+                                              style: const TextStyle(
+                                                fontSize: 19,
+                                                fontWeight: FontWeight.w800,
+                                                color: mapOrange,
+                                              ),
+                                            ),
                                           ],
                                         ),
-                                      ),
+                                        const Spacer(),
+                                        SizedBox(
+                                          height: 44,
+                                          child: ElevatedButton(
+                                            onPressed: () =>
+                                                _openStoreDetail(selectedStore),
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: mapOrange,
+                                              foregroundColor: Colors.white,
+                                              elevation: 0,
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 16,
+                                              ),
+                                              side: const BorderSide(
+                                                color: Colors.black,
+                                                width: 1.5,
+                                              ),
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(
+                                                  11,
+                                                ),
+                                              ),
+                                            ),
+                                            child: const Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Text(
+                                                  'LIHAT DETAIL',
+                                                  style: TextStyle(
+                                                    fontSize: 12.5,
+                                                    fontWeight: FontWeight.bold,
+                                                    letterSpacing: 0.5,
+                                                  ),
+                                                ),
+                                                SizedBox(width: 6),
+                                                Icon(
+                                                  Icons.arrow_forward,
+                                                  size: 17,
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ],
                                 ),
-                              ],
-                            ),
                     ),
                   ),
                 ],

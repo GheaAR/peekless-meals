@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import 'otp_screen.dart';
 import 'login_screen.dart';
@@ -291,7 +291,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                     ),
                     const SizedBox(height: 35),
-                    
+
                     // PEMISAH ATAU
                     Row(
                       children: [

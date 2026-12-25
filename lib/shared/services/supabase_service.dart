@@ -4,71 +4,153 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 class MerchantMapModel {
   final String id;
   final String name;
-  final String category;
-  final String distance;
-  final String startingPrice;
-  final String address;
   final String description;
+  final String category;
   final String rating;
+  final String distance;
+  final String address;
+  final String startingPrice;
   final String imageUrl;
   final LatLng location;
 
   const MerchantMapModel({
     required this.id,
     required this.name,
+    this.description = 'Paket kejutan makanan segar akhir hari.',
     required this.category,
+    this.rating = '4.8',
     required this.distance,
+    this.address = 'Jl. Raya Laswi No. 45, Ciparay, Bandung',
     required this.startingPrice,
-    required this.address,
-    required this.description,
-    required this.rating,
     required this.imageUrl,
     required this.location,
   });
 
-  factory MerchantMapModel.fromMap(Map<String, dynamic> map) {
-    final lat = (map['latitude'] as num?)?.toDouble() ?? -7.3274;
-    final lng = (map['longitude'] as num?)?.toDouble() ?? 108.2207;
-    final name = map['name']?.toString() ?? 'Toko Tanpa Nama';
-    final category = map['category']?.toString() ?? 'Kuliner';
+  factory MerchantMapModel.fromJson(Map<String, dynamic> json) {
+    final lat = (json['latitude'] as num?)?.toDouble() ?? -7.0226;
+    final lng = (json['longitude'] as num?)?.toDouble() ?? 107.7069;
 
     return MerchantMapModel(
-      id: map['id']?.toString() ?? '',
-      name: name,
-      category: category,
-      distance: map['distance_label']?.toString() ?? '0.8 km',
-      startingPrice: map['starting_price']?.toString() ?? 'Rp 15.000',
-      address:
-          (map['address'] != null &&
-              map['address'].toString().trim().isNotEmpty)
-          ? map['address'].toString()
-          : 'Jl. Raya Utama No. 12 (Area Terdekat)',
+      id: json['id']?.toString() ?? '',
+      name:
+          json['restaurant_name']?.toString() ??
+          json['name']?.toString() ??
+          'Toko',
       description:
-          map['description']?.toString() ??
-          'Pilihan paket hemat & surprise box segar dari $name',
-      rating: map['rating']?.toString() ?? '4.8',
+          json['description']?.toString() ??
+          'Paket kejutan makanan segar akhir hari.',
+      category: json['category']?.toString() ?? 'Umum',
+      rating: json['rating']?.toString() ?? '4.8',
+      distance: json['distance']?.toString() ?? '0.8 km',
+      address:
+          json['address']?.toString() ??
+          'Jl. Raya Laswi No. 45, Ciparay, Bandung',
+      startingPrice: json['starting_price']?.toString() ?? 'Rp 25k',
       imageUrl:
-          map['image_url']?.toString() ??
-          'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=800',
+          json['logo_url']?.toString() ??
+          json['image_url']?.toString() ??
+          'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=600',
       location: LatLng(lat, lng),
     );
   }
+
+  static const List<MerchantMapModel> dummyMerchants = [
+    MerchantMapModel(
+      id: 'res-1',
+      name: 'Bakery Enak',
+      description: 'Roti sourdough, croissant, dan pastry hangat.',
+      category: 'Bakery',
+      rating: '4.8',
+      distance: '0.8 km',
+      address: 'Jl. Merdeka No. 12, Bandung',
+      startingPrice: 'Rp 25k',
+      imageUrl:
+          'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=600',
+      location: LatLng(-6.9114, 107.6098),
+    ),
+    MerchantMapModel(
+      id: 'res-2',
+      name: 'Warteg Bahari Express',
+      description: 'Lauk rumahan porsi melimpah dalam kotak misteri.',
+      category: 'Makanan Berat',
+      rating: '4.8',
+      distance: '0.5 km',
+      address: 'Jl. Buah Batu No. 88, Bandung',
+      startingPrice: 'Rp 20k',
+      imageUrl:
+          'https://images.unsplash.com/photo-1512058564366-18510be2db19?w=600',
+      location: LatLng(-6.9351, 107.6245),
+    ),
+  ];
 }
 
 class SupabaseService {
-  final SupabaseClient _client = Supabase.instance.client;
+  SupabaseClient get _client => Supabase.instance.client;
 
   Future<List<MerchantMapModel>> fetchActiveMerchants() async {
-    final response = await _client
-        .from('merchants')
-        .select(
-          'id, name, category, distance_label, starting_price, address, latitude, longitude',
-        )
-        .eq('is_active', true);
+    try {
+      final rows = await _client
+          .from('merchants')
+          .select()
+          .eq('is_active', true);
 
-    final List<dynamic> data = response as List<dynamic>;
-    return data
-        .map((item) => MerchantMapModel.fromMap(item as Map<String, dynamic>))
-        .toList();
+      final parsed = (rows as List)
+          .map(
+            (e) =>
+                MerchantMapModel.fromJson(Map<String, dynamic>.from(e as Map)),
+          )
+          .toList();
+
+      return parsed.isNotEmpty ? parsed : MerchantMapModel.dummyMerchants;
+    } catch (_) {
+      return MerchantMapModel.dummyMerchants;
+    }
+  }
+
+  Future<String> submitMerchantApplication({
+    required String restaurantName,
+    required String category,
+    required String phone,
+    required String openTime,
+    required String closeTime,
+    required String address,
+    double? latitude,
+    double? longitude,
+    String? logoUrl,
+  }) async {
+    final userId = _client.auth.currentUser?.id;
+    final code = 'PM-${1000 + DateTime.now().millisecondsSinceEpoch % 9000}-ID';
+
+    await _client.from('merchant_applications').insert({
+      'merchant_code': code,
+      'user_id': userId,
+      'restaurant_name': restaurantName,
+      'category': category,
+      'phone': phone,
+      'open_time': openTime,
+      'close_time': closeTime,
+      'address': address,
+      'latitude': latitude,
+      'longitude': longitude,
+      'logo_url': logoUrl,
+      'status': 'verifying',
+    });
+
+    return code;
+  }
+
+  Future<dynamic> fetchLatestMerchantApplication() async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return null;
+
+    final data = await _client
+        .from('merchant_applications')
+        .select()
+        .eq('user_id', userId)
+        .order('created_at', ascending: false)
+        .limit(1)
+        .maybeSingle();
+
+    return data;
   }
 }

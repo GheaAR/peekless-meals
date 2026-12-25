@@ -1,10 +1,14 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../customer/edit_profile_screen.dart';
 import '../customer/favorite_screen.dart';
 import '../customer/help_center_screen.dart';
 import '../customer/settings_screen.dart';
+import '../customer/merchant_register_screen.dart';
+import '../customer/merchant_verification_screen.dart';
+import '../merchant/merchant_dashboard_screen.dart';
 import '../../shared/models/user_model.dart';
+import '../../shared/services/supabase_service.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -17,17 +21,119 @@ class _ProfileScreenState extends State<ProfileScreen> {
   static const Color orange = Color(0xFFF58220);
   static const Color brown = Color(0xFF96500E);
 
+  final SupabaseService _supabaseService = SupabaseService();
+
   late final UserModel _user;
   late String _fullName;
   String _email = 'budi.lambo@email.com';
   String _phone = '081234567890';
+  bool _isCheckingMerchant = false;
+  Map<String, dynamic>? _latestMerchantApp;
 
   @override
   void initState() {
     super.initState();
-    // Data dummy sementara
     _user = UserModel.dummy();
     _fullName = _user.fullName;
+    _refreshMerchantStatus(silent: true);
+  }
+
+  Future<void> _refreshMerchantStatus({bool silent = false}) async {
+    try {
+      final latest = await _supabaseService.fetchLatestMerchantApplication();
+      if (!mounted) return;
+      setState(() {
+        _latestMerchantApp = latest is Map
+            ? Map<String, dynamic>.from(latest)
+            : null;
+      });
+    } catch (e) {
+      if (!silent && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal memeriksa status merchant: $e')),
+        );
+      }
+    }
+  }
+
+  void _openDashboard(Map<String, dynamic> data) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => MerchantDashboardScreen(
+          merchantCode: data['merchant_code']?.toString() ?? '-',
+          restaurantName: data['restaurant_name']?.toString() ?? 'Restoran',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _handleMerchantMenuTap() async {
+    if (_isCheckingMerchant) return;
+
+    setState(() => _isCheckingMerchant = true);
+
+    try {
+      final latest = await _supabaseService.fetchLatestMerchantApplication();
+      if (!mounted) return;
+
+      if (latest is Map) {
+        final data = Map<String, dynamic>.from(latest);
+        setState(() => _latestMerchantApp = data);
+
+        final status = (data['status']?.toString() ?? 'verifying')
+            .toLowerCase();
+        if (status == 'approved') {
+          _openDashboard(data);
+          return;
+        }
+
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => MerchantVerificationScreen(
+              merchantCode: data['merchant_code']?.toString() ?? '-',
+              restaurantName: data['restaurant_name']?.toString() ?? 'Restoran',
+              status: status,
+              onOpenDashboard: () {
+                Navigator.pop(context);
+                _openDashboard(data);
+              },
+            ),
+          ),
+        );
+      } else {
+        setState(() => _latestMerchantApp = null);
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const MerchantRegisterScreen(),
+          ),
+        );
+      }
+
+      await _refreshMerchantStatus(silent: true);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Tidak bisa memuat data merchant dari Supabase: $e'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isCheckingMerchant = false);
+      }
+    }
+  }
+
+  String get _merchantMenuTitle {
+    if (_isCheckingMerchant) return 'Memeriksa Status Merchant...';
+    final status = (_latestMerchantApp?['status']?.toString() ?? '')
+        .toLowerCase();
+    if (status == 'approved') return 'Dashboard Merchant';
+    if (status == 'verifying') return 'Status Verifikasi Merchant';
+    return 'Daftar Merchant';
   }
 
   @override
@@ -139,9 +245,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               ),
                             ),
                           ),
-
                           const SizedBox(height: 3),
-
                           Text(
                             'Rp ${refundBalance.toStringAsFixed(0).replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (match) => '${match[1]}.')}',
                             style: const TextStyle(
@@ -150,9 +254,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               color: Color(0xFF222222),
                             ),
                           ),
-
                           const SizedBox(height: 14),
-
                           SizedBox(
                             width: double.infinity,
                             height: 65,
@@ -272,20 +374,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       },
                     ),
 
-                    // MENU DAFTAR MERCHANT
+                    // MENU DAFTAR / STATUS / DASHBOARD MERCHANT
                     _buildMenuItem(
                       context,
                       icon: Icons.receipt_long,
-                      title: 'Daftar Merchant',
-                      onTap: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Tampilan Daftar Merchant menunggu mockup.',
-                            ),
-                          ),
-                        );
-                      },
+                      title: _merchantMenuTitle,
+                      onTap: _handleMerchantMenuTap,
                     ),
 
                     const SizedBox(height: 24),
@@ -332,7 +426,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  // WIDGET MENU PROFIL
   Widget _buildMenuItem(
     BuildContext context, {
     required IconData icon,
