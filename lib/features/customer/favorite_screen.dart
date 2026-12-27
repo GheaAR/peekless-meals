@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const Color favOrange = Color(0xFFF47B20);
 const Color favBrown = Color(0xFFB8753F);

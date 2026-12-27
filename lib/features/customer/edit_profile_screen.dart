@@ -1,57 +1,163 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../onboarding/landing_screen.dart';
 
 const Color editOrange = Color(0xFFF47B20);
 const Color editBrown = Color(0xFFB8753F);
 
 class EditProfileScreen extends StatefulWidget {
-  final String initialName;
-  final String initialEmail;
-  final String initialPhone;
-
-  const EditProfileScreen({
-    super.key,
-    this.initialName = 'Budi Lamborgini',
-    this.initialEmail = 'budi.lambo@email.com',
-    this.initialPhone = '081234567890',
-  });
+  const EditProfileScreen({super.key});
 
   @override
   State<EditProfileScreen> createState() => _EditProfileScreenState();
 }
 
 class _EditProfileScreenState extends State<EditProfileScreen> {
-  late final TextEditingController _nameController;
-  late final TextEditingController _emailController;
-  late final TextEditingController _phoneController;
+  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+
+  bool isLoadingProfile = true;
+  bool isSaving = false;
+  bool isLoggingOut = false;
 
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController(text: widget.initialName);
-    _emailController = TextEditingController(text: widget.initialEmail);
-    _phoneController = TextEditingController(text: widget.initialPhone);
+    _loadProfile();
   }
 
   @override
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
-    _phoneController.dispose();
     super.dispose();
   }
 
-  void _saveProfile() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Perubahan profil berhasil disimpan!'),
-        duration: Duration(seconds: 2),
+  // MENGAMBIL DATA AKUN YANG SEDANG LOGIN
+  Future<void> _loadProfile() async {
+    try {
+      final supabase = Supabase.instance.client;
+      final user = supabase.auth.currentUser;
+
+      if (user == null) {
+        throw Exception('Pengguna belum login.');
+      }
+
+      final profile = await supabase
+          .from('profiles')
+          .select('full_name, email')
+          .eq('id', user.id)
+          .single();
+
+      _nameController.text = profile['full_name'] ?? '';
+      _emailController.text = profile['email'] ?? user.email ?? '';
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Gagal mengambil profil: $e')));
+    } finally {
+      if (mounted) {
+        setState(() => isLoadingProfile = false);
+      }
+    }
+  }
+
+  // MENYIMPAN PERUBAHAN NAMA
+  Future<void> _saveProfile() async {
+    final supabase = Supabase.instance.client;
+    final user = supabase.auth.currentUser;
+
+    if (user == null) return;
+
+    final name = _nameController.text.trim();
+
+    if (name.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Nama lengkap wajib diisi.')),
+      );
+      return;
+    }
+
+    setState(() => isSaving = true);
+
+    try {
+      await supabase
+          .from('profiles')
+          .update({'full_name': name})
+          .eq('id', user.id);
+
+      // Sinkronkan metadata akun Supabase.
+      await supabase.auth.updateUser(UserAttributes(data: {'full_name': name}));
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profil berhasil diperbarui!')),
+      );
+
+      Navigator.pop(context, {'name': name, 'email': _emailController.text});
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Gagal menyimpan profil: $e')));
+    } finally {
+      if (mounted) {
+        setState(() => isSaving = false);
+      }
+    }
+  }
+
+  // LOGOUT
+  Future<void> _logout() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Keluar dari Akun?'),
+        content: const Text(
+          'Apakah kamu yakin ingin keluar dari akun Peekless Meals?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: editOrange,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Ya, Keluar'),
+          ),
+        ],
       ),
     );
-    Navigator.pop(context, {
-      'name': _nameController.text.trim(),
-      'email': _emailController.text.trim(),
-      'phone': _phoneController.text.trim(),
-    });
+
+    if (confirm != true) return;
+
+    setState(() => isLoggingOut = true);
+
+    try {
+      await Supabase.instance.client.auth.signOut();
+
+      if (!mounted) return;
+
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const LandingScreen()),
+        (route) => false,
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Gagal keluar: $e')));
+
+      setState(() => isLoggingOut = false);
+    }
   }
 
   @override
@@ -61,9 +167,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // =================================
             // HEADER
-            // =================================
             Container(
               height: 60,
               padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -92,174 +196,170 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               ),
             ),
 
-            // =================================
-            // KARTU FORM EDIT PROFIL
-            // =================================
+            // ISI HALAMAN
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 26, 20, 24),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(22, 28, 22, 28),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: Colors.black, width: 2),
-                    boxShadow: const [
-                      BoxShadow(color: Colors.black, offset: Offset(4, 5)),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // FOTO PROFIL + IKON EDIT
-                      Center(
-                        child: Column(
-                          children: [
-                            Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                Container(
-                                  width: 102,
-                                  height: 102,
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFF5F5F5),
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: Colors.black,
-                                      width: 2.5,
-                                    ),
-                                    boxShadow: const [
-                                      BoxShadow(
-                                        color: Colors.black,
-                                        offset: Offset(2, 3),
-                                      ),
-                                    ],
-                                  ),
-                                  child: const ClipOval(
-                                    child: Icon(
-                                      Icons.person,
-                                      size: 62,
-                                      color: Color(0xFF444444),
-                                    ),
-                                  ),
-                                ),
-                                Positioned(
-                                  right: 0,
-                                  bottom: 0,
-                                  child: GestureDetector(
-                                    onTap: () {
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
-                                            const SnackBar(
-                                              content: Text(
-                                                'Fitur ganti foto profil akan segera hadir.',
-                                              ),
-                                              duration: Duration(seconds: 2),
-                                            ),
-                                          );
-                                    },
-                                    child: Container(
-                                      width: 34,
-                                      height: 34,
-                                      decoration: BoxDecoration(
-                                        color: editOrange,
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: Colors.black,
-                                          width: 2,
-                                        ),
-                                        boxShadow: const [
-                                          BoxShadow(
-                                            color: Colors.black,
-                                            offset: Offset(1.5, 2),
-                                          ),
-                                        ],
-                                      ),
-                                      child: const Icon(
-                                        Icons.edit_outlined,
-                                        color: Colors.white,
-                                        size: 18,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
+              child: isLoadingProfile
+                  ? const Center(
+                      child: CircularProgressIndicator(color: editOrange),
+                    )
+                  : SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(20, 26, 20, 24),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.fromLTRB(22, 28, 22, 28),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: Colors.black, width: 2),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Colors.black,
+                              offset: Offset(4, 5),
                             ),
-                            const SizedBox(height: 14),
-                            const Text(
-                              'FOTO PROFIL',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 1.1,
-                                color: Colors.black,
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // FOTO PROFIL
+                            Center(
+                              child: Column(
+                                children: [
+                                  Container(
+                                    width: 102,
+                                    height: 102,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFF5F5F5),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: Colors.black,
+                                        width: 2.5,
+                                      ),
+                                      boxShadow: const [
+                                        BoxShadow(
+                                          color: Colors.black,
+                                          offset: Offset(2, 3),
+                                        ),
+                                      ],
+                                    ),
+                                    child: const ClipOval(
+                                      child: Icon(
+                                        Icons.person,
+                                        size: 62,
+                                        color: Color(0xFF444444),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  const Text(
+                                    'FOTO PROFIL',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 1.1,
+                                      color: Colors.black,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            const SizedBox(height: 26),
+
+                            // NAMA LENGKAP
+                            _buildLabel('NAMA LENGKAP'),
+                            _buildInputField(
+                              controller: _nameController,
+                              keyboardType: TextInputType.name,
+                            ),
+
+                            const SizedBox(height: 18),
+
+                            // EMAIL
+                            _buildLabel('EMAIL'),
+                            _buildInputField(
+                              controller: _emailController,
+                              keyboardType: TextInputType.emailAddress,
+                              readOnly: true,
+                            ),
+
+                            const SizedBox(height: 26),
+
+                            // SIMPAN PERUBAHAN
+                            SizedBox(
+                              width: double.infinity,
+                              height: 54,
+                              child: ElevatedButton(
+                                onPressed: isSaving || isLoggingOut
+                                    ? null
+                                    : _saveProfile,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: editOrange,
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  side: const BorderSide(
+                                    color: Colors.black,
+                                    width: 2,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(13),
+                                  ),
+                                ),
+                                child: isSaving
+                                    ? const SizedBox(
+                                        width: 22,
+                                        height: 22,
+                                        child: CircularProgressIndicator(
+                                          color: Colors.white,
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : const Text(
+                                        'Simpan Perubahan',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                              ),
+                            ),
+
+                            const SizedBox(height: 18),
+
+                            // LOGOUT
+                            SizedBox(
+                              width: double.infinity,
+                              height: 54,
+                              child: OutlinedButton.icon(
+                                onPressed: isSaving || isLoggingOut
+                                    ? null
+                                    : _logout,
+                                icon: const Icon(Icons.logout),
+                                label: Text(
+                                  isLoggingOut
+                                      ? 'Sedang Keluar...'
+                                      : 'Keluar dari Akun',
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: Colors.red,
+                                  side: const BorderSide(
+                                    color: Colors.red,
+                                    width: 2,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(13),
+                                  ),
+                                ),
                               ),
                             ),
                           ],
                         ),
                       ),
-
-                      const SizedBox(height: 26),
-
-                      // INPUT NAMA LENGKAP
-                      _buildLabel('NAMA LENGKAP'),
-                      _buildInputField(
-                        controller: _nameController,
-                        keyboardType: TextInputType.name,
-                      ),
-
-                      const SizedBox(height: 18),
-
-                      // INPUT EMAIL
-                      _buildLabel('EMAIL'),
-                      _buildInputField(
-                        controller: _emailController,
-                        keyboardType: TextInputType.emailAddress,
-                      ),
-
-                      const SizedBox(height: 18),
-
-                      // INPUT NOMOR WHATSAPP
-                      _buildLabel('NOMOR WHATSAPP'),
-                      _buildInputField(
-                        controller: _phoneController,
-                        keyboardType: TextInputType.phone,
-                      ),
-
-                      const SizedBox(height: 26),
-
-                      // TOMBOL SIMPAN PERUBAHAN
-                      SizedBox(
-                        width: double.infinity,
-                        height: 54,
-                        child: ElevatedButton(
-                          onPressed: _saveProfile,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: editOrange,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            side: const BorderSide(
-                              color: Colors.black,
-                              width: 2,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(13),
-                            ),
-                          ),
-                          child: const Text(
-                            'Simpan Perubahan',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+                    ),
             ),
           ],
         ),
@@ -267,6 +367,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
+  // LABEL INPUT
   Widget _buildLabel(String text) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -282,19 +383,22 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
+  // INPUT FIELD
   Widget _buildInputField({
     required TextEditingController controller,
     required TextInputType keyboardType,
+    bool readOnly = false,
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: readOnly ? const Color(0xFFF5F5F5) : Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Colors.black, width: 1.8),
         boxShadow: const [BoxShadow(color: Colors.black, offset: Offset(2, 3))],
       ),
       child: TextField(
         controller: controller,
+        readOnly: readOnly,
         keyboardType: keyboardType,
         style: const TextStyle(
           fontSize: 15,

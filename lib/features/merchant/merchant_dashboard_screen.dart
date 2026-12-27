@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'merchant_notification_screen.dart';
 
 class MerchantDashboardScreen extends StatefulWidget {
   final String restaurantName;
@@ -24,10 +26,9 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
   static const Color textDark = Color(0xFF222222);
   static const Color textMuted = Color(0xFF7A7A7A);
 
-  int _selectedNavIndex = 0; // 0: Dashboard, 1: Products, 2: Profile
+  int _selectedNavIndex = 0;
   bool _isWeekly = true;
 
-  // Kosongkan dulu sampai data asli dari database/produk tersedia
   final List<dynamic> _merchantProducts = [];
 
   @override
@@ -156,6 +157,7 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
     );
   }
 
+  // HEADER
   Widget _buildHeader() {
     return Container(
       height: 62,
@@ -178,7 +180,7 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
               child: Image.asset(
                 'assets/images/logo.png',
                 fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) =>
+                errorBuilder: (_, _, _) =>
                     const Icon(Icons.restaurant, color: orange, size: 18),
               ),
             ),
@@ -195,8 +197,17 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
               ),
             ),
           ),
+
+          // TOMBOL NOTIFIKASI MERCHANT
           IconButton(
-            onPressed: () {},
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const MerchantNotificationScreen(),
+                ),
+              );
+            },
             icon: const Icon(
               Icons.notifications_none_rounded,
               color: Color(0xFF555555),
@@ -545,12 +556,14 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
 
   Widget _buildNavItem(int index, IconData icon, String label) {
     final active = _selectedNavIndex == index;
+
     return GestureDetector(
       onTap: () {
         if (index == 2) {
           Navigator.pop(context);
           return;
         }
+
         setState(() => _selectedNavIndex = index);
       },
       child: Container(

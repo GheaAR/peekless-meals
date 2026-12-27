@@ -1,8 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../customer/main_navigation.dart';
-import 'otp_screen.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -13,129 +11,152 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final TextEditingController phoneController = TextEditingController();
+  final TextEditingController identifierController = TextEditingController();
+
+  final TextEditingController passwordController = TextEditingController();
 
   static const Color orange = Color(0xFFF58220);
   static const Color brown = Color(0xFF96500E);
 
+  bool isLoading = false;
+  bool obscurePassword = true;
+
   @override
   void dispose() {
-    phoneController.dispose();
+    identifierController.dispose();
+    passwordController.dispose();
     super.dispose();
   }
 
-  void login() {
-    final phone = phoneController.text.trim();
-
-    if (phone.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Masukkan nomor WhatsApp terlebih dahulu'),
-        ),
-      );
-      return;
+  // MENCARI EMAIL BERDASARKAN USERNAME
+  Future<String?> getLoginEmail(String identifier) async {
+    if (identifier.contains('@')) {
+      return identifier;
     }
 
-    if (phone.length < 9) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Nomor WhatsApp belum valid')),
-      );
-      return;
-    }
-
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) =>
-            OtpScreen(phoneNumber: '+62${phoneController.text.trim()}'),
-      ),
+    final result = await Supabase.instance.client.rpc(
+      'get_email_by_username',
+      params: {'input_username': identifier},
     );
+
+    return result as String?;
   }
 
-  Future<void> _showEmailSupabaseLoginDialog() async {
-    final emailCtrl = TextEditingController();
-    final passCtrl = TextEditingController();
-    bool loading = false;
-    String? errorMsg;
+  // LOGIN EMAIL / USERNAME
 
-    final success = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Login Supabase (Email)'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: emailCtrl,
-                keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(labelText: 'Email'),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: passCtrl,
-                obscureText: true,
-                decoration: const InputDecoration(labelText: 'Password'),
-              ),
-              if (errorMsg != null) ...[
-                const SizedBox(height: 10),
-                Text(
-                  errorMsg!,
-                  style: const TextStyle(color: Colors.red, fontSize: 12),
-                ),
-              ],
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: loading ? null : () => Navigator.pop(ctx, false),
-              child: const Text('Batal'),
-            ),
-            ElevatedButton(
-              onPressed: loading
-                  ? null
-                  : () async {
-                      setDialogState(() {
-                        loading = true;
-                        errorMsg = null;
-                      });
-                      try {
-                        await Supabase.instance.client.auth.signInWithPassword(
-                          email: emailCtrl.text.trim(),
-                          password: passCtrl.text,
-                        );
-                        if (ctx.mounted) Navigator.pop(ctx, true);
-                      } on AuthException catch (e) {
-                        setDialogState(() {
-                          loading = false;
-                          errorMsg = e.message;
-                        });
-                      } catch (e) {
-                        setDialogState(() {
-                          loading = false;
-                          errorMsg = '$e';
-                        });
-                      }
-                    },
-              child: Text(loading ? 'Masuk...' : 'Masuk'),
-            ),
-          ],
+  Future<void> login() async {
+    final identifier = identifierController.text.trim();
+    final password = passwordController.text;
+
+    if (identifier.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Email/username dan password wajib diisi.'),
         ),
-      ),
-    );
-
-    emailCtrl.dispose();
-    passCtrl.dispose();
-
-    if (success == true && mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Login Supabase berhasil!')));
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const MainNavigation()),
       );
+      return;
+    }
+
+    setState(() => isLoading = true);
+
+    try {
+      final email = await getLoginEmail(identifier);
+
+      if (email == null || email.isEmpty) {
+        throw const AuthException('Akun tidak ditemukan.');
+      }
+
+      await Supabase.instance.client.auth.signInWithPassword(
+        email: email,
+        password: password,
+      );
+    } on AuthException catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Terjadi kesalahan: $e')));
+    } finally {
+      if (mounted) {
+        setState(() => isLoading = false);
+      }
+    }
+  }
+
+  // LOGIN GOOGLE
+  Future<void> loginWithGoogle() async {
+    setState(() => isLoading = true);
+
+    try {
+      await Supabase.instance.client.auth.signInWithOAuth(
+        OAuthProvider.google,
+        redirectTo: 'http://localhost:65256/',
+      );
+    } on AuthException catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Login Google gagal: $e')));
+    } finally {
+      if (mounted) {
+        setState(() => isLoading = false);
+      }
+    }
+  }
+
+  // LUPA PASSWORD
+  Future<void> forgotPassword() async {
+    final identifier = identifierController.text.trim();
+
+    if (identifier.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Masukkan email atau username terlebih dahulu.'),
+        ),
+      );
+      return;
+    }
+
+    try {
+      final email = await getLoginEmail(identifier);
+
+      if (email == null || email.isEmpty) {
+        throw const AuthException('Akun tidak ditemukan.');
+      }
+
+      await Supabase.instance.client.auth.resetPasswordForEmail(
+        email,
+        redirectTo: 'http://localhost:65256/',
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Permintaan reset password berhasil. Silakan periksa email.',
+          ),
+        ),
+      );
+    } on AuthException catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Gagal mengirim email: $e')));
     }
   }
 
@@ -151,7 +172,6 @@ class _LoginScreenState extends State<LoginScreen> {
             // HEADER
             Container(
               width: double.infinity,
-              color: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
               child: Align(
                 alignment: Alignment.centerLeft,
@@ -176,7 +196,6 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
 
-            // CONTENT
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -184,7 +203,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   children: [
                     const SizedBox(height: 36),
 
-                    // LOGO PEEKLESS MEALS
+                    // LOGO
                     Container(
                       width: 105,
                       height: 105,
@@ -232,18 +251,17 @@ class _LoginScreenState extends State<LoginScreen> {
                         style: const TextStyle(
                           fontSize: 12,
                           color: Color(0xFF267B24),
-                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
 
                     const SizedBox(height: 28),
 
-                    // LABEL NOMOR WHATSAPP
+                    // EMAIL / USERNAME
                     const Align(
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        'Nomor WhatsApp',
+                        'Email atau Username',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
@@ -254,115 +272,144 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     const SizedBox(height: 9),
 
-                    // INPUT NOMOR WHATSAPP
-                    Container(
-                      height: 51,
-                      decoration: BoxDecoration(
-                        border: Border.all(color: const Color(0xFFD9C9BF)),
-                        borderRadius: BorderRadius.circular(13),
-                      ),
-                      child: Row(
-                        children: [
-                          const Padding(
-                            padding: EdgeInsets.only(left: 15),
-                            child: Text(
-                              '+62',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF555555),
-                              ),
-                            ),
+                    TextField(
+                      controller: identifierController,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: InputDecoration(
+                        hintText: 'Masukkan email atau username',
+                        prefixIcon: const Icon(
+                          Icons.person_outline,
+                          color: brown,
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 15,
+                          vertical: 16,
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(13),
+                          borderSide: const BorderSide(
+                            color: Color(0xFFD9C9BF),
                           ),
-                          const SizedBox(width: 10),
-                          Container(
-                            width: 1,
-                            height: 25,
-                            color: const Color(0xFFD9C9BF),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(13),
+                          borderSide: const BorderSide(
+                            color: orange,
+                            width: 1.5,
                           ),
-                          Expanded(
-                            child: TextField(
-                              controller: phoneController,
-                              keyboardType: TextInputType.phone,
-                              maxLength: 13,
-                              style: const TextStyle(fontSize: 15),
-                              decoration: const InputDecoration(
-                                hintText: '812xxxxxxxx',
-                                hintStyle: TextStyle(
-                                  color: Color(0xFFBBBBBB),
-                                  fontSize: 14,
-                                ),
-                                counterText: '',
-                                border: InputBorder.none,
-                                contentPadding: EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 14,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const Padding(
-                            padding: EdgeInsets.only(right: 15),
-                            child: Icon(
-                              Icons.phone_iphone,
-                              color: Color(0xFFD4BFB2),
-                              size: 22,
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
 
                     const SizedBox(height: 20),
 
-                    // BUTTON MASUK SEKARANG (OTP)
-                    SizedBox(
-                      width: double.infinity,
-                      height: 58,
-                      child: ElevatedButton(
-                        onPressed: login,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: orange,
-                          foregroundColor: Colors.white,
-                          elevation: 4,
-                          shadowColor: orange.withValues(alpha: 0.25),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(13),
+                    // PASSWORD
+                    const Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'Password',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF444444),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 9),
+
+                    TextField(
+                      controller: passwordController,
+                      obscureText: obscurePassword,
+                      onSubmitted: (_) => login(),
+                      decoration: InputDecoration(
+                        hintText: 'Masukkan password',
+                        prefixIcon: const Icon(
+                          Icons.lock_outline,
+                          color: brown,
+                        ),
+                        suffixIcon: IconButton(
+                          onPressed: () {
+                            setState(() {
+                              obscurePassword = !obscurePassword;
+                            });
+                          },
+                          icon: Icon(
+                            obscurePassword
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                            color: Colors.grey,
                           ),
                         ),
-                        child: const Text(
-                          'MASUK SEKARANG',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 15,
+                          vertical: 16,
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(13),
+                          borderSide: const BorderSide(
+                            color: Color(0xFFD9C9BF),
+                          ),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(13),
+                          borderSide: const BorderSide(
+                            color: orange,
+                            width: 1.5,
                           ),
                         ),
                       ),
                     ),
 
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 8),
 
-                    // BUTTON LOGIN SUPABASE EMAIL
-                    SizedBox(
-                      width: double.infinity,
-                      height: 52,
-                      child: OutlinedButton.icon(
-                        onPressed: _showEmailSupabaseLoginDialog,
-                        icon: const Icon(Icons.email_outlined, color: brown),
-                        label: const Text(
-                          'MASUK DENGAN EMAIL (SUPABASE)',
+                    // FORGOT PASSWORD
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: isLoading ? null : forgotPassword,
+                        child: const Text(
+                          'Lupa Password?',
                           style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: brown,
+                            color: Color(0xFF267B24),
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: brown, width: 1.5),
+                      ),
+                    ),
+
+                    const SizedBox(height: 14),
+
+                    // LOGIN BUTTON
+                    SizedBox(
+                      width: double.infinity,
+                      height: 58,
+                      child: ElevatedButton(
+                        onPressed: isLoading ? null : login,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: orange,
+                          foregroundColor: Colors.white,
+                          elevation: 4,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(13),
                           ),
                         ),
+                        child: isLoading
+                            ? const SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2.5,
+                                ),
+                              )
+                            : const Text(
+                                'MASUK SEKARANG',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                       ),
                     ),
 
@@ -389,20 +436,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     const SizedBox(height: 24),
 
-                    // BUTTON GOOGLE
+                    // GOOGLE LOGIN BUTTON
                     SizedBox(
                       width: double.infinity,
                       height: 56,
                       child: OutlinedButton(
-                        onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Login Google akan diintegrasikan nanti',
-                              ),
-                            ),
-                          );
-                        },
+                        onPressed: loginWithGoogle,
                         style: OutlinedButton.styleFrom(
                           backgroundColor: Colors.white,
                           side: const BorderSide(color: Color(0xFFD9C9BF)),
@@ -435,7 +474,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     const SizedBox(height: 28),
 
-                    // LINK DAFTAR
+                    // REGISTER LINK
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -451,7 +490,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) => const RegisterScreen(),
+                                builder: (_) => const RegisterScreen(),
                               ),
                             );
                           },

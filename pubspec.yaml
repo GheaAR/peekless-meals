@@ -44,6 +44,9 @@ dependencies:
   qr_flutter: ^4.1.0
   image_picker: ^1.2.4
 
+  cupertino_ui: any
+  flutter_localizations:
+    sdk: flutter
 dev_dependencies:
   flutter_test:
     sdk: flutter
