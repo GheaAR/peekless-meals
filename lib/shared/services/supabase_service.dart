@@ -153,4 +153,57 @@ class SupabaseService {
 
     return data;
   }
+
+  Future<void> updateMerchantProfile({
+    required String merchantCode,
+    required String restaurantName,
+    required String category,
+    String? description,
+    required String phone,
+    required String openTime,
+    required String closeTime,
+    required String address,
+    double? latitude,
+    double? longitude,
+    String? logoUrl,
+  }) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) {
+      throw Exception('Sesi login tidak ditemukan.');
+    }
+
+    final payload = <String, dynamic>{
+      'restaurant_name': restaurantName,
+      'category': category,
+      'description': description?.trim() ?? '',
+      'phone': phone,
+      'open_time': openTime,
+      'close_time': closeTime,
+      'address': address,
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
+      if (logoUrl != null && logoUrl.isNotEmpty) 'logo_url': logoUrl,
+    };
+
+    final updatedRows = await _client
+        .from('merchant_applications')
+        .update(payload)
+        .eq('user_id', userId)
+        .select();
+
+    if ((updatedRows as List).isEmpty) {
+      throw Exception(
+        'Data tidak berubah. Pastikan Policy UPDATE di tabel merchant_applications sudah aktif di Supabase.',
+      );
+    }
+
+    try {
+      await _client
+          .from('merchants')
+          .update(payload)
+          .eq('merchant_code', merchantCode);
+    } catch (_) {
+      // Abaikan jika baris belum disalin ke tabel merchants
+    }
+  }
 }

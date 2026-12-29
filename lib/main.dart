@@ -11,6 +11,7 @@ import 'firebase_options.dart';
 import 'features/onboarding/landing_screen.dart';
 import 'features/onboarding/reset_password_screen.dart';
 import 'features/customer/main_navigation.dart';
+import 'features/admin/admin_bottom_navigation.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
@@ -44,17 +45,14 @@ class _PeeklessMealsAppState extends State<PeeklessMealsApp> {
     authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((
       data,
     ) {
-      // Pemulihan password harus diprioritaskan.
       if (data.event == AuthChangeEvent.passwordRecovery) {
         navigatorKey.currentState?.pushAndRemoveUntil(
           MaterialPageRoute(builder: (_) => const ResetPasswordScreen()),
           (route) => false,
         );
-      }
-      // Login biasa, termasuk Google.
-      else if (data.event == AuthChangeEvent.signedIn) {
+      } else if (data.event == AuthChangeEvent.signedIn) {
         navigatorKey.currentState?.pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const MainNavigation()),
+          MaterialPageRoute(builder: (_) => const _RoleGateScreen()),
           (route) => false,
         );
       }
@@ -87,7 +85,100 @@ class _PeeklessMealsAppState extends State<PeeklessMealsApp> {
         fontFamily: 'Roboto',
         scaffoldBackgroundColor: Colors.white,
       ),
-      home: hasSession ? const MainNavigation() : const LandingScreen(),
+      home: hasSession ? const _RoleGateScreen() : const LandingScreen(),
+    );
+  }
+}
+
+class _RoleGateScreen extends StatefulWidget {
+  const _RoleGateScreen();
+
+  @override
+  State<_RoleGateScreen> createState() => _RoleGateScreenState();
+}
+
+class _RoleGateScreenState extends State<_RoleGateScreen> {
+  @override
+  void initState() {
+    super.initState();
+    _resolveAndNavigate();
+  }
+
+  Future<void> _resolveAndNavigate() async {
+    final client = Supabase.instance.client;
+    final user = client.auth.currentUser;
+
+    if (user == null) {
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const LandingScreen()),
+      );
+      return;
+    }
+
+    String role = 'customer';
+
+    // 1. Cek dari userMetadata Auth
+    final metaRole = user.userMetadata?['role']?.toString().toLowerCase();
+    if (metaRole != null && metaRole.isNotEmpty) {
+      role = metaRole;
+    } else {
+      // 2. Cek dari tabel 'users'
+      try {
+        final userData = await client
+            .from('users')
+            .select('role')
+            .eq('id', user.id)
+            .maybeSingle();
+
+        final dbRole = userData?['role']?.toString().toLowerCase();
+        if (dbRole != null && dbRole.isNotEmpty) {
+          role = dbRole;
+        }
+      } catch (_) {}
+
+      // 3. Cek dari tabel 'profiles' jika masih customer
+      if (role == 'customer') {
+        try {
+          final profileData = await client
+              .from('profiles')
+              .select('role')
+              .eq('id', user.id)
+              .maybeSingle();
+
+          final profileRole = profileData?['role']?.toString().toLowerCase();
+          if (profileRole != null && profileRole.isNotEmpty) {
+            role = profileRole;
+          }
+        } catch (_) {}
+      }
+    }
+
+    if (!mounted) return;
+
+    if (role == 'admin') {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const AdminBottomNavigation()),
+      );
+    } else {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const MainNavigation()),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      backgroundColor: Colors.white,
+      body: Center(
+        child: CircularProgressIndicator(
+          color: Color(0xFF1B5E20),
+        ),
+      ),
     );
   }
 }

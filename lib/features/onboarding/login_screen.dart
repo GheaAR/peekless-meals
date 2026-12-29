@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../admin/admin_bottom_navigation.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -12,7 +13,6 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController identifierController = TextEditingController();
-
   final TextEditingController passwordController = TextEditingController();
 
   static const Color orange = Color(0xFFF58220);
@@ -42,8 +42,46 @@ class _LoginScreenState extends State<LoginScreen> {
     return result as String?;
   }
 
-  // LOGIN EMAIL / USERNAME
+  // CEK ROLE USER (MENDUKUNG TABEL users / profiles / userMetadata)
+  Future<String> _getUserRole(User user) async {
+    // 1. Cek dari userMetadata Auth terlebih dahulu
+    final metaRole = user.userMetadata?['role']?.toString().toLowerCase();
+    if (metaRole != null && metaRole.isNotEmpty) {
+      return metaRole;
+    }
 
+    // 2. Cek dari tabel 'users' di Supabase
+    try {
+      final userData = await Supabase.instance.client
+          .from('users')
+          .select('role')
+          .eq('id', user.id)
+          .maybeSingle();
+
+      final dbRole = userData?['role']?.toString().toLowerCase();
+      if (dbRole != null && dbRole.isNotEmpty) {
+        return dbRole;
+      }
+    } catch (_) {}
+
+    // 3. Cek dari tabel 'profiles' jika menggunakan tabel profiles
+    try {
+      final profileData = await Supabase.instance.client
+          .from('profiles')
+          .select('role')
+          .eq('id', user.id)
+          .maybeSingle();
+
+      final profileRole = profileData?['role']?.toString().toLowerCase();
+      if (profileRole != null && profileRole.isNotEmpty) {
+        return profileRole;
+      }
+    } catch (_) {}
+
+    return 'customer';
+  }
+
+  // LOGIN EMAIL / USERNAME
   Future<void> login() async {
     final identifier = identifierController.text.trim();
     final password = passwordController.text;
@@ -66,10 +104,28 @@ class _LoginScreenState extends State<LoginScreen> {
         throw const AuthException('Akun tidak ditemukan.');
       }
 
-      await Supabase.instance.client.auth.signInWithPassword(
+      final response = await Supabase.instance.client.auth.signInWithPassword(
         email: email,
         password: password,
       );
+
+      final loggedInUser = response.user;
+      if (loggedInUser != null) {
+        final role = await _getUserRole(loggedInUser);
+
+        if (!mounted) return;
+
+        if (role == 'admin') {
+          Navigator.pushAndRemoveUntil(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const AdminBottomNavigation(),
+            ),
+            (route) => false,
+          );
+          return;
+        }
+      }
     } on AuthException catch (e) {
       if (!mounted) return;
 

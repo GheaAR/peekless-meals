@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'merchant_notification_screen.dart';
+import 'merchant_profile_screen.dart';
 
 class MerchantDashboardScreen extends StatefulWidget {
   final String restaurantName;
@@ -40,27 +41,34 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
           children: [
             _buildHeader(),
             Expanded(
-              child: _selectedNavIndex == 1
-                  ? _buildEmptyProductsTab()
-                  : _buildDashboardTab(),
+              child: _selectedNavIndex == 0
+                  ? _buildDashboardTab()
+                  : _selectedNavIndex == 1
+                      ? _buildEmptyProductsTab()
+                      : MerchantProfileScreen(
+                          restaurantName: widget.restaurantName,
+                          merchantCode: widget.merchantCode,
+                        ),
             ),
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Form tambah produk belum dihubungkan.'),
+      floatingActionButton: _selectedNavIndex == 2
+          ? null
+          : FloatingActionButton(
+              onPressed: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Form tambah produk belum dihubungkan.'),
+                  ),
+                );
+              },
+              backgroundColor: orange,
+              foregroundColor: Colors.white,
+              elevation: 4,
+              shape: const CircleBorder(),
+              child: const Icon(Icons.add, size: 28),
             ),
-          );
-        },
-        backgroundColor: orange,
-        foregroundColor: Colors.white,
-        elevation: 4,
-        shape: const CircleBorder(),
-        child: const Icon(Icons.add, size: 28),
-      ),
       bottomNavigationBar: _buildBottomNav(),
     );
   }
@@ -559,11 +567,6 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
 
     return GestureDetector(
       onTap: () {
-        if (index == 2) {
-          Navigator.pop(context);
-          return;
-        }
-
         setState(() => _selectedNavIndex = index);
       },
       child: Container(
