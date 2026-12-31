@@ -1,13 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-
 import '../onboarding/landing_screen.dart';
-import '../customer/edit_profile_screen.dart';
-import '../customer/favorite_screen.dart';
-import '../customer/help_center_screen.dart';
-import '../customer/settings_screen.dart';
-import '../customer/merchant_register_screen.dart';
-import '../customer/merchant_verification_screen.dart';
+import 'edit_profile_screen.dart';
+import 'favorite_screen.dart';
+import 'help_center_screen.dart';
+import 'settings_screen.dart';
+import 'merchant_register_screen.dart';
+import 'merchant_verification_screen.dart';
+import 'refund_balance_screen.dart';
 import '../merchant/merchant_dashboard_screen.dart';
 import '../../shared/services/supabase_service.dart';
 
@@ -27,7 +27,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String _fullName = '';
   String _email = '';
   String? _avatarUrl;
-
+  double _refundBalance = 50000;
   bool _isLoadingProfile = true;
   bool _isCheckingMerchant = false;
   bool _isLoggingOut = false;
@@ -41,38 +41,44 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _refreshMerchantStatus(silent: true);
   }
 
-  // MENGAMBIL PROFIL PENGGUNA YANG SEDANG LOGIN
   Future<void> _loadProfile() async {
     try {
       final supabase = Supabase.instance.client;
       final user = supabase.auth.currentUser;
-
       if (user == null) {
         throw Exception('Pengguna belum login.');
       }
 
-      final profile = await supabase
-          .from('profiles')
-          .select('full_name, email, avatar_url')
-          .eq('id', user.id)
-          .maybeSingle();
+      Map<String, dynamic>? profile;
+      try {
+        profile = await supabase
+            .from('profiles')
+            .select('full_name, email, avatar_url, refund_balance')
+            .eq('id', user.id)
+            .maybeSingle();
+      } catch (_) {
+        profile = await supabase
+            .from('profiles')
+            .select('full_name, email, avatar_url')
+            .eq('id', user.id)
+            .maybeSingle();
+      }
 
       if (!mounted) return;
-
       setState(() {
-        _fullName =
-            profile?['full_name'] ??
+        _fullName = profile?['full_name'] ??
             user.userMetadata?['full_name'] ??
             user.userMetadata?['name'] ??
             'Pengguna';
-
         _email = profile?['email'] ?? user.email ?? '';
-
         _avatarUrl = profile?['avatar_url'];
+        if (profile != null && profile['refund_balance'] != null) {
+          _refundBalance =
+              double.tryParse(profile['refund_balance'].toString()) ?? 50000;
+        }
       });
     } catch (e) {
       if (!mounted) return;
-
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('Gagal mengambil profil: $e')));
     } finally {
@@ -82,17 +88,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  // MEMERIKSA STATUS MERCHANT
   Future<void> _refreshMerchantStatus({bool silent = false}) async {
     try {
       final latest = await _supabaseService.fetchLatestMerchantApplication();
-
       if (!mounted) return;
-
       setState(() {
-        _latestMerchantApp = latest is Map
-            ? Map<String, dynamic>.from(latest)
-            : null;
+        _latestMerchantApp =
+            latest is Map ? Map<String, dynamic>.from(latest) : null;
       });
     } catch (e) {
       if (!silent && mounted) {
@@ -103,7 +105,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  // MEMBUKA DASHBOARD MERCHANT
   void _openDashboard(Map<String, dynamic> data) {
     Navigator.push(
       context,
@@ -116,24 +117,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  // MENU MERCHANT
   Future<void> _handleMerchantMenuTap() async {
     if (_isCheckingMerchant) return;
-
     setState(() => _isCheckingMerchant = true);
 
     try {
       final latest = await _supabaseService.fetchLatestMerchantApplication();
-
       if (!mounted) return;
 
       if (latest is Map) {
         final data = Map<String, dynamic>.from(latest);
-
         setState(() => _latestMerchantApp = data);
 
-        final status = (data['status']?.toString() ?? 'verifying')
-            .toLowerCase();
+        final status =
+            (data['status']?.toString() ?? 'verifying').toLowerCase();
 
         if (status == 'approved') {
           _openDashboard(data);
@@ -145,7 +142,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           MaterialPageRoute(
             builder: (context) => MerchantVerificationScreen(
               merchantCode: data['merchant_code']?.toString() ?? '-',
-              restaurantName: data['restaurant_name']?.toString() ?? 'Restoran',
+              restaurantName:
+                  data['restaurant_name']?.toString() ?? 'Restoran',
               status: status,
               onOpenDashboard: () {
                 Navigator.pop(context);
@@ -156,7 +154,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         );
       } else {
         setState(() => _latestMerchantApp = null);
-
         await Navigator.push(
           context,
           MaterialPageRoute(
@@ -168,7 +165,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       await _refreshMerchantStatus(silent: true);
     } catch (e) {
       if (!mounted) return;
-
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Tidak bisa memuat data merchant dari Supabase: $e'),
@@ -185,35 +181,42 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (_isCheckingMerchant) {
       return 'Memeriksa Status Merchant...';
     }
-
-    final status = (_latestMerchantApp?['status']?.toString() ?? '')
-        .toLowerCase();
-
+    final status =
+        (_latestMerchantApp?['status']?.toString() ?? '').toLowerCase();
     if (status == 'approved') return 'Dashboard Merchant';
     if (status == 'verifying') return 'Status Verifikasi Merchant';
-
     return 'Daftar Merchant';
   }
 
-  // MEMBUKA EDIT PROFIL
   Future<void> _openEditProfile() async {
-    final updatedData = await Navigator.push<Map<String, dynamic>>(
+    final updatedData = await Navigator.push(
       context,
       MaterialPageRoute(builder: (context) => const EditProfileScreen()),
     );
-
     if (!mounted || updatedData == null) return;
 
     setState(() {
       _fullName = updatedData['name'] ?? _fullName;
       _email = updatedData['email'] ?? _email;
+      if (updatedData['avatar_url'] != null) {
+        _avatarUrl = updatedData['avatar_url'];
+      }
     });
 
-    // Memuat ulang data terbaru dari Supabase.
     await _loadProfile();
   }
 
-  // LOGOUT
+  Future<void> _openWithdrawBalance() async {
+    final updatedBalance = await Navigator.push<double>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => WithdrawBalanceScreen(currentBalance: _refundBalance),
+      ),
+    );
+    if (!mounted || updatedBalance == null) return;
+    setState(() => _refundBalance = updatedBalance);
+  }
+
   Future<void> _logout() async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -224,15 +227,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         actions: [
           TextButton(
-            onPressed: () {
-              Navigator.pop(dialogContext, false);
-            },
+            onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text('Batal'),
           ),
           ElevatedButton(
-            onPressed: () {
-              Navigator.pop(dialogContext, true);
-            },
+            onPressed: () => Navigator.pop(dialogContext, true),
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFB3261E),
               foregroundColor: Colors.white,
@@ -244,14 +243,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
 
     if (confirm != true) return;
-
     setState(() => _isLoggingOut = true);
 
     try {
       await Supabase.instance.client.auth.signOut();
-
       if (!mounted) return;
-
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(builder: (_) => const LandingScreen()),
@@ -259,18 +255,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('Gagal keluar: $e')));
-
       setState(() => _isLoggingOut = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    const double refundBalance = 50000;
-
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
@@ -316,7 +308,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       child: Column(
                         children: [
                           const SizedBox(height: 10),
-
                           // FOTO PROFIL
                           Container(
                             width: 100,
@@ -329,8 +320,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               backgroundColor: const Color(0xFFF5F5F5),
                               backgroundImage:
                                   _avatarUrl != null && _avatarUrl!.isNotEmpty
-                                  ? NetworkImage(_avatarUrl!)
-                                  : null,
+                                      ? NetworkImage(_avatarUrl!)
+                                      : null,
                               child: _avatarUrl == null || _avatarUrl!.isEmpty
                                   ? const Icon(
                                       Icons.person,
@@ -340,10 +331,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   : null,
                             ),
                           ),
-
                           const SizedBox(height: 12),
-
-                          // NAMA PENGGUNA
                           Text(
                             _fullName,
                             textAlign: TextAlign.center,
@@ -353,10 +341,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               color: Color(0xFF222222),
                             ),
                           ),
-
                           const SizedBox(height: 5),
-
-                          // EMAIL PENGGUNA
                           Text(
                             _email,
                             textAlign: TextAlign.center,
@@ -365,7 +350,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               color: Color(0xFF777777),
                             ),
                           ),
-
                           const SizedBox(height: 34),
 
                           // REFUND BALANCE CARD
@@ -398,7 +382,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
-                                  'Rp ${refundBalance.toStringAsFixed(0).replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (match) => '${match[1]}.')}',
+                                  'Rp ${_refundBalance.toStringAsFixed(0).replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (match) => '${match[1]}.')}',
                                   style: const TextStyle(
                                     fontSize: 32,
                                     fontWeight: FontWeight.bold,
@@ -410,16 +394,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   width: double.infinity,
                                   height: 65,
                                   child: ElevatedButton(
-                                    onPressed: () {
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
-                                            const SnackBar(
-                                              content: Text(
-                                                'Fitur tarik saldo akan segera dibuat.',
-                                              ),
-                                            ),
-                                          );
-                                    },
+                                    onPressed: _openWithdrawBalance,
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: orange,
                                       foregroundColor: Colors.white,
@@ -445,10 +420,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               ],
                             ),
                           ),
-
                           const SizedBox(height: 32),
 
-                          // MENU FAVORITE
                           _buildMenuItem(
                             context,
                             icon: Icons.favorite_border,
@@ -462,16 +435,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               );
                             },
                           ),
-
-                          // MENU EDIT PROFIL
                           _buildMenuItem(
                             context,
                             icon: Icons.manage_accounts_outlined,
                             title: 'Edit Profil',
                             onTap: _openEditProfile,
                           ),
-
-                          // MENU PUSAT BANTUAN
                           _buildMenuItem(
                             context,
                             icon: Icons.help_outline,
@@ -486,8 +455,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               );
                             },
                           ),
-
-                          // MENU PENGATURAN
                           _buildMenuItem(
                             context,
                             icon: Icons.tune,
@@ -501,15 +468,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               );
                             },
                           ),
-
-                          // MENU MERCHANT
                           _buildMenuItem(
                             context,
                             icon: Icons.receipt_long,
                             title: _merchantMenuTitle,
                             onTap: _handleMerchantMenuTap,
                           ),
-
                           const SizedBox(height: 24),
 
                           // TOMBOL KELUAR
@@ -546,7 +510,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  // MENU ITEM
   Widget _buildMenuItem(
     BuildContext context, {
     required IconData icon,

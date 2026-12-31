@@ -4,7 +4,7 @@ import 'customer_bottom_navigation.dart';
 import 'home_screen.dart';
 import 'maps_screen.dart';
 import 'orders_screen.dart';
-import '../profile/profile_screen.dart';
+import 'profile_screen.dart';
 
 class MainNavigation extends StatefulWidget {
   final int initialIndex;

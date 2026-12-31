@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 const Color favOrange = Color(0xFFF47B20);
 const Color favBrown = Color(0xFFB8753F);
@@ -41,8 +42,11 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
   final TextEditingController _searchController = TextEditingController();
   int _selectedFilter = 0; // 0: Deals Favorit, 1: Restoran Favorit
   String _query = '';
+  bool _isLoading = true;
 
-  final List<FavoriteDealItem> _items = [
+  List<FavoriteDealItem> _items = [];
+
+  final List<FavoriteDealItem> _defaultItems = [
     FavoriteDealItem(
       id: '1',
       storeName: 'Bakery Enak',
@@ -106,9 +110,53 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _loadFavorites();
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadFavorites() async {
+    try {
+      final supabase = Supabase.instance.client;
+      final user = supabase.auth.currentUser;
+      if (user != null) {
+        final rows = await supabase
+            .from('user_favorites')
+            .select('*')
+            .eq('user_id', user.id);
+
+        if (rows is List && rows.isNotEmpty) {
+          _items = rows.map((raw) {
+            final map = Map<String, dynamic>.from(raw as Map);
+            return FavoriteDealItem(
+              id: map['item_id']?.toString() ?? map['id'].toString(),
+              storeName: map['store_name']?.toString() ?? 'Mitra Peekless',
+              title: map['title']?.toString() ?? 'Mystery Box',
+              discountLabel: map['discount_label']?.toString() ?? '50% OFF',
+              rating: map['rating']?.toString() ?? '4.8',
+              promoPrice: map['promo_price']?.toString() ?? 'Rp 25.000',
+              originalPrice: map['original_price']?.toString() ?? 'Rp 60.000',
+              imageUrl: map['image_url']?.toString() ?? '',
+              isRestaurant: map['is_restaurant'] == true,
+            );
+          }).toList();
+        } else {
+          _items = List<FavoriteDealItem>.from(_defaultItems);
+        }
+      } else {
+        _items = List<FavoriteDealItem>.from(_defaultItems);
+      }
+    } catch (_) {
+      _items = List<FavoriteDealItem>.from(_defaultItems);
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   List<FavoriteDealItem> get _filteredItems {
@@ -117,7 +165,6 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
       final matchesTab =
           _selectedFilter == 0 ? !item.isRestaurant : item.isRestaurant;
       if (!matchesTab) return false;
-
       if (_query.trim().isEmpty) return true;
       final q = _query.trim().toLowerCase();
       return item.title.toLowerCase().contains(q) ||
@@ -125,10 +172,40 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
     }).toList();
   }
 
-  void _toggleFavorite(FavoriteDealItem item) {
+  Future<void> _toggleFavorite(FavoriteDealItem item) async {
     setState(() {
       item.isFavorite = !item.isFavorite;
     });
+
+    try {
+      final supabase = Supabase.instance.client;
+      final user = supabase.auth.currentUser;
+      if (user != null) {
+        if (!item.isFavorite) {
+          await supabase
+              .from('user_favorites')
+              .delete()
+              .eq('user_id', user.id)
+              .eq('item_id', item.id);
+        } else {
+          await supabase.from('user_favorites').upsert({
+            'user_id': user.id,
+            'item_id': item.id,
+            'store_name': item.storeName,
+            'title': item.title,
+            'discount_label': item.discountLabel,
+            'rating': item.rating,
+            'promo_price': item.promoPrice,
+            'original_price': item.originalPrice,
+            'image_url': item.imageUrl,
+            'is_restaurant': item.isRestaurant,
+          });
+        }
+      }
+    } catch (_) {}
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -136,7 +213,12 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
               ? '${item.title} ditambahkan ke favorit.'
               : '${item.title} dihapus dari daftar favorit.',
         ),
-        duration: const Duration(seconds: 1),
+        action: SnackBarAction(
+          label: 'Urungkan',
+          textColor: favOrange,
+          onPressed: () => _toggleFavorite(item),
+        ),
+        duration: const Duration(seconds: 2),
       ),
     );
   }
@@ -150,9 +232,7 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // =================================
             // HEADER
-            // =================================
             Container(
               height: 60,
               padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -181,9 +261,7 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
               ),
             ),
 
-            // =================================
             // SEARCH BAR + FILTER TABS
-            // =================================
             Padding(
               padding: const EdgeInsets.fromLTRB(17, 16, 17, 10),
               child: Column(
@@ -229,27 +307,29 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
               ),
             ),
 
-            // =================================
             // DAFTAR KARTU FAVORIT
-            // =================================
             Expanded(
-              child: visibleItems.isEmpty
+              child: _isLoading
                   ? const Center(
-                      child: Text(
-                        'Belum ada item favorit yang cocok.',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Color(0xFF666666),
-                        ),
-                      ),
+                      child: CircularProgressIndicator(color: favOrange),
                     )
-                  : ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(17, 6, 17, 24),
-                      itemCount: visibleItems.length,
-                      itemBuilder: (context, index) {
-                        return _buildFavoriteCard(visibleItems[index]);
-                      },
-                    ),
+                  : visibleItems.isEmpty
+                      ? const Center(
+                          child: Text(
+                            'Belum ada item favorit yang cocok.',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Color(0xFF666666),
+                            ),
+                          ),
+                        )
+                      : ListView.builder(
+                          padding: const EdgeInsets.fromLTRB(17, 6, 17, 24),
+                          itemCount: visibleItems.length,
+                          itemBuilder: (context, index) {
+                            return _buildFavoriteCard(visibleItems[index]);
+                          },
+                        ),
             ),
           ],
         ),
@@ -259,7 +339,6 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
 
   Widget _buildFilterChip({required String label, required int index}) {
     final isSelected = _selectedFilter == index;
-
     return GestureDetector(
       onTap: () => setState(() => _selectedFilter = index),
       child: Container(
@@ -296,7 +375,6 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // FOTO + BADGE DISKON HIJAU + TOMBOL HATI
           Stack(
             children: [
               ClipRRect(
@@ -365,8 +443,6 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
               ),
             ],
           ),
-
-          // INFO TOKO, RATING, JUDUL, DAN HARGA
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
             child: Column(

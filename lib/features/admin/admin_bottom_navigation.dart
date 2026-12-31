@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'admin_dashboard_screen.dart';
 import 'merchant_management_screen.dart';
+import 'admin_settings_screen.dart';
 
 class AdminBottomNavigation extends StatefulWidget {
   final int initialIndex;
@@ -44,11 +45,7 @@ class _AdminBottomNavigationState extends State<AdminBottomNavigation> {
         subtitle: 'Monitoring komisi, pencairan dana & transaksi harian',
         icon: Icons.account_balance_wallet_rounded,
       ),
-      const _AdminPlaceholderTab(
-        title: 'Pengaturan Sistem Admin',
-        subtitle: 'Konfigurasi komisi, kategori & manajemen akses',
-        icon: Icons.settings_rounded,
-      ),
+      const AdminSettingsScreen(),
     ];
 
     return Scaffold(
